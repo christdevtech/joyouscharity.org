@@ -28,22 +28,39 @@
 
 ## 2. Cloudflare Architecture & Bindings Plan
 
+**Confirmed Target Cloudflare Account:** `Michaelbellah5@gmail.com's Account` (`da1236b83cfcd90ab58933829ab4def5`)
+- **Workers.dev Subdomain:** `michaelbellah5.workers.dev`
+- **Initial Staging Deployment URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` *(optional custom staging host on `christdev.com`, which is already active on this account)*
+- **Production Domain (Phase 6 Cutover):** `https://joyouscharity.org` & `https://www.joyouscharity.org` *(not yet a zone on this account — live WordPress site remains untouched until cutover)*
+- **Verified Account Capabilities:** D1 active, R2 active, Cloudflare Email Sending active (`recipient_mode: "arbitrary"`).
+
 ```txt
 Cloudflare Edge (DNS, SSL, WAF, Turnstile, Image Transformations, Bulk 301 Redirects)
         │
         ▼
 Cloudflare Worker (@opennextjs/cloudflare — Next.js 16 + Payload CMS 3.95)
-   ├── Binding: D1                     → Cloudflare D1 SQLite (CMS data + migrations)
-   ├── Binding: R2                     → Public R2 Bucket (Media images, PDFs, field videos)
-   ├── Binding: R2_PRIVATE             → Private R2 Bucket (Volunteer CVs & applicant photos — admin-only)
+   ├── Binding: D1                       → Cloudflare D1 SQLite (CMS data + migrations)
+   ├── Binding: R2                       → Public R2 Bucket (Media images, PDFs, field videos)
+   ├── Binding: R2_PRIVATE               → Private R2 Bucket (Volunteer CVs & applicant photos — admin-only)
    ├── Binding: NEXT_INC_CACHE_R2_BUCKET → OpenNext R2 Incremental Cache (fast ISR revalidation)
-   ├── Binding: WORKER_SELF_REFERENCE  → Self-reference service binding for OpenNext ISR/revalidation
-   ├── Binding: EMAIL (send_email)     → Cloudflare Email Service (transactional dual emails)
-   └── Binding: ASSETS                 → Static assets (.open-next/assets)
+   ├── Binding: WORKER_SELF_REFERENCE    → Self-reference service binding for OpenNext ISR/revalidation
+   ├── Binding: EMAIL (send_email)       → Cloudflare Email Service (transactional dual emails)
+   └── Binding: ASSETS                   → Static assets (.open-next/assets)
 ```
 
+### Target Resource Naming Matrix (Account `da1236b83cfcd90ab58933829ab4def5`)
+| Resource | Staging (`CLOUDFLARE_ENV=staging`) | Production (default) |
+| :--- | :--- | :--- |
+| **Worker Name** | `joyouscharity-staging` | `joyouscharity-web` |
+| **URL** | `https://joyouscharity-staging.michaelbellah5.workers.dev` | `https://joyouscharity.org` / `www.joyouscharity.org` |
+| **D1 Database** | `joyouscharity-db-staging` | `joyouscharity-db` |
+| **R2 Public Bucket (`R2`)** | `joyouscharity-media-staging` | `joyouscharity-media` |
+| **R2 Private Bucket (`R2_PRIVATE`)** | `joyouscharity-private-staging` | `joyouscharity-private` |
+| **R2 ISR Cache (`NEXT_INC_CACHE_R2_BUCKET`)** | `joyouscharity-cache-staging` | `joyouscharity-cache` |
+| **Email Sending Domain (`EMAIL`)** | `christdev.com` *(during pre-cutover staging tests)* or `joyouscharity.org` *(if DNS moved early)* | `joyouscharity.org` (`notifications@joyouscharity.org`) |
+
 ### Required `wrangler.jsonc` Hardening
-- Replace template placeholders (`my-app`, `DATABASE_ID`) once target Cloudflare account(s) are confirmed.
+- Replace template placeholders (`my-app`, `DATABASE_ID`) with the exact resource names/UUIDs provisioned in account `da1236b83cfcd90ab58933829ab4def5`.
 - Update `compatibility_date` to current date and retain `["nodejs_compat", "global_fetch_strictly_public"]`.
 - Enable structured observability:
   ```jsonc
@@ -52,9 +69,9 @@ Cloudflare Worker (@opennextjs/cloudflare — Next.js 16 + Payload CMS 3.95)
     "traces": { "enabled": true }
   }
   ```
-- Define explicit **`staging`** (initial Cloudflare subdomain deployment) and **`production`** (`joyouscharity.org`) environments with **fully isolated D1 databases and R2 buckets** so staging tests never touch production data.
+- Keep **`staging`** and **`production`** environments strictly isolated (separate D1 databases and R2 buckets) so staging tests never touch production data.
 - Store all secrets via `wrangler secret put` (`PAYLOAD_SECRET`, `PREVIEW_SECRET`, `TURNSTILE_SECRET_KEY`, `CRON_SECRET`).
-- Plan requirement: **Cloudflare Workers Paid plan (`\$5/mo`)** to accommodate Payload 3's Worker bundle size (>3 MB compressed) and CPU limits.
+- Plan requirement: **Cloudflare Workers Paid plan (`\$5/mo`)** on account `da1236b83cfcd90ab58933829ab4def5` to accommodate Payload 3's Worker bundle size (>3 MB compressed) and CPU limits.
 
 ---
 
