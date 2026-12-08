@@ -70,15 +70,21 @@ export interface Config {
     users: User;
     media: Media;
     'payload-kv': PayloadKv;
+    'payload-folders': FolderInterface;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    'payload-folders': {
+      documentsAndFolders: 'payload-folders' | 'media';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -87,8 +93,18 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+    'donation-settings': DonationSetting;
+    header: Header;
+    footer: Footer;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'donation-settings': DonationSettingsSelect<false> | DonationSettingsSelect<true>;
+    header: HeaderSelect<false> | HeaderSelect<true>;
+    footer: FooterSelect<false> | FooterSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -118,11 +134,21 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * CMS administrators, editors, and authors who manage joyouscharity.org.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
+  /**
+   * Full display name shown on authored posts and in the admin panel.
+   */
+  name: string;
+  /**
+   * Only Admins can change user roles. Roles are stored in the JWT for fast access checks.
+   */
+  roles: ('admin' | 'editor' | 'author')[];
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -144,13 +170,26 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Public photos and field videos stored on Cloudflare R2. Always provide clear Alt Text for accessibility and SEO.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
   id: number;
+  /**
+   * Short description of the photo or video for screen readers and search engines.
+   */
   alt: string;
+  /**
+   * Optional caption displayed beneath the image in Lightbox galleries.
+   */
+  caption?: string | null;
+  showInPublicGallery?: boolean | null;
+  galleryCategory?:
+    ('education' | 'orphanages' | 'health' | 'agriculture' | 'empowerment' | 'disability' | 'events') | null;
   _objectKey?: string | null;
+  folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -160,6 +199,32 @@ export interface Media {
   filesize?: number | null;
   width?: number | null;
   height?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders".
+ */
+export interface FolderInterface {
+  id: number;
+  name: string;
+  folder?: (number | null) | FolderInterface;
+  documentsAndFolders?: {
+    docs?: (
+      | {
+          relationTo?: 'payload-folders';
+          value: number | FolderInterface;
+        }
+      | {
+          relationTo?: 'media';
+          value: number | Media;
+        }
+    )[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  folderType?: 'media'[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -192,6 +257,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'payload-folders';
+        value: number | FolderInterface;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -240,6 +309,8 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  roles?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -264,7 +335,11 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  caption?: T;
+  showInPublicGallery?: T;
+  galleryCategory?: T;
   _objectKey?: T;
+  folder?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -282,6 +357,18 @@ export interface MediaSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders_select".
+ */
+export interface PayloadFoldersSelect<T extends boolean = true> {
+  name?: T;
+  folder?: T;
+  documentsAndFolders?: T;
+  folderType?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -314,6 +401,481 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Single source of truth for Joyous Charity branding, contact info, social links, announcement bar, analytics, and email notification destinations.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  organizationName: string;
+  shortName?: string | null;
+  slogan?: string | null;
+  motto?: string | null;
+  /**
+   * Official Cameroon NGO legalization number displayed in footer & emails.
+   */
+  registrationNumber?: string | null;
+  foundedYear?: number | null;
+  /**
+   * Main logo for light backgrounds.
+   */
+  logo?: (number | null) | Media;
+  /**
+   * Optional alternate logo for dark surfaces/footer.
+   */
+  logoDark?: (number | null) | Media;
+  /**
+   * Default social preview image shown when links are shared on WhatsApp, Facebook, or X.
+   */
+  defaultOgImage?: (number | null) | Media;
+  email: string;
+  primaryPhone: string;
+  secondaryPhone?: string | null;
+  /**
+   * Digits only with country code (no + or spaces) for WhatsApp chat links.
+   */
+  whatsappNumber?: string | null;
+  address?: string | null;
+  /**
+   * Office GPS latitude (e.g. 4.154889).
+   */
+  latitude?: number | null;
+  /**
+   * Office GPS longitude (e.g. 9.286583).
+   */
+  longitude?: number | null;
+  /**
+   * Direct link opened when visitors tap the map card.
+   */
+  googleMapsUrl?: string | null;
+  /**
+   * Displayed automatically in Header, Footer, and Share areas.
+   */
+  socialLinks?:
+    | {
+        platform: 'facebook' | 'instagram' | 'twitter' | 'linkedin' | 'youtube' | 'whatsapp' | 'tiktok';
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional slim banner at the very top of the website for urgent campaigns or back-to-school drives.
+   */
+  announcementBar?: {
+    enabled?: boolean | null;
+    message?: string | null;
+    ctaLabel?: string | null;
+    ctaUrl?: string | null;
+  };
+  /**
+   * Controls outgoing sender details (via Cloudflare Email Service on joyouscharity.org) and default admin recipients for website forms.
+   */
+  emailSettings?: {
+    /**
+     * Must use the joyouscharity.org domain onboarded on Cloudflare Email Sending.
+     */
+    fromAddress?: string | null;
+    fromName?: string | null;
+    /**
+     * Email address(es) that receive beautifully structured admin alerts whenever Contact, Volunteer, or Partnership forms are submitted.
+     */
+    adminNotificationEmails?:
+      | {
+          email: string;
+          label?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * GA4 Measurement ID (preserves existing joyouscharity.org analytics history).
+   */
+  googleAnalyticsId?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Edit all donation channels (PayPal, WorldRemit, MTN Mobile Money, Ecobank Cameroon), impact tiers, and FAQs in one place. Updates everywhere on the website automatically.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donation-settings".
+ */
+export interface DonationSetting {
+  id: number;
+  headline?: string | null;
+  subheadline?: string | null;
+  /**
+   * Show donors the tangible impact of common gift amounts.
+   */
+  impactTiers?:
+    | {
+        amount: string;
+        title: string;
+        description: string;
+        featured?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  paypal?: {
+    enabled?: boolean | null;
+    businessEmail?: string | null;
+    currencyCode?: string | null;
+    itemName?: string | null;
+    /**
+     * Optional: paste a modern PayPal Hosted Button or future Payment Gateway URL (Flutterwave/Stripe/Donorbox) to override the standard PayPal form.
+     */
+    customDonateUrl?: string | null;
+  };
+  worldRemit?: {
+    enabled?: boolean | null;
+    country?: string | null;
+    receivingMethod?: string | null;
+    recipientName?: string | null;
+    accountNumber?: string | null;
+    portalUrl?: string | null;
+  };
+  mobileMoney?: {
+    enabled?: boolean | null;
+    providerName?: string | null;
+    accountName?: string | null;
+    /**
+     * Displayed with a one-click Copy button.
+     */
+    accountNumber?: string | null;
+    instructions?: string | null;
+  };
+  bankTransfer?: {
+    enabled?: boolean | null;
+    bankName?: string | null;
+    accountName?: string | null;
+    accountNumber?: string | null;
+    swiftCode?: string | null;
+    iban?: string | null;
+    bankCode?: string | null;
+    branchCode?: string | null;
+    ribKey?: string | null;
+    bankAddress?: string | null;
+  };
+  /**
+   * Pre-filled message when donors click "Confirm via WhatsApp".
+   */
+  whatsappConfirmationMessage?: string | null;
+  faqs?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Control top-level navigation links, rich dropdown menus, the search button, and the primary Donate button.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "header".
+ */
+export interface Header {
+  id: number;
+  /**
+   * Keep top-level navigation focused (5–6 items max) so visitors can find anything within 2 clicks.
+   */
+  navItems?:
+    | {
+        link: {
+          label: string;
+          /**
+           * Use relative paths (/about, /programs) for internal pages.
+           */
+          url: string;
+          newTab?: boolean | null;
+        };
+        /**
+         * Add child items to turn this nav item into an animated dropdown menu.
+         */
+        subLinks?:
+          | {
+              link: {
+                label: string;
+                /**
+                 * Use relative paths (/about, /programs) for internal pages.
+                 */
+                url: string;
+                newTab?: boolean | null;
+                description?: string | null;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  showSearch?: boolean | null;
+  showDonateCta?: boolean | null;
+  donateLabel?: string | null;
+  donateUrl?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Manage footer columns, mission statement, newsletter toggle, and legal links. Contact info, socials, and registration details are pulled automatically from Site Settings.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "footer".
+ */
+export interface Footer {
+  id: number;
+  missionSummary?: string | null;
+  columns?:
+    | {
+        heading: string;
+        links?:
+          | {
+              link: {
+                label: string;
+                /**
+                 * Use relative paths (/about, /programs) for internal pages.
+                 */
+                url: string;
+                newTab?: boolean | null;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  showNewsletter?: boolean | null;
+  showOfficeMapCard?: boolean | null;
+  legalLinks?:
+    | {
+        link: {
+          label: string;
+          /**
+           * Use relative paths (/about, /programs) for internal pages.
+           */
+          url: string;
+          newTab?: boolean | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Appended after "© <Year> Joyous Charity Organization".
+   */
+  copyrightNotice?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  organizationName?: T;
+  shortName?: T;
+  slogan?: T;
+  motto?: T;
+  registrationNumber?: T;
+  foundedYear?: T;
+  logo?: T;
+  logoDark?: T;
+  defaultOgImage?: T;
+  email?: T;
+  primaryPhone?: T;
+  secondaryPhone?: T;
+  whatsappNumber?: T;
+  address?: T;
+  latitude?: T;
+  longitude?: T;
+  googleMapsUrl?: T;
+  socialLinks?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  announcementBar?:
+    | T
+    | {
+        enabled?: T;
+        message?: T;
+        ctaLabel?: T;
+        ctaUrl?: T;
+      };
+  emailSettings?:
+    | T
+    | {
+        fromAddress?: T;
+        fromName?: T;
+        adminNotificationEmails?:
+          | T
+          | {
+              email?: T;
+              label?: T;
+              id?: T;
+            };
+      };
+  googleAnalyticsId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donation-settings_select".
+ */
+export interface DonationSettingsSelect<T extends boolean = true> {
+  headline?: T;
+  subheadline?: T;
+  impactTiers?:
+    | T
+    | {
+        amount?: T;
+        title?: T;
+        description?: T;
+        featured?: T;
+        id?: T;
+      };
+  paypal?:
+    | T
+    | {
+        enabled?: T;
+        businessEmail?: T;
+        currencyCode?: T;
+        itemName?: T;
+        customDonateUrl?: T;
+      };
+  worldRemit?:
+    | T
+    | {
+        enabled?: T;
+        country?: T;
+        receivingMethod?: T;
+        recipientName?: T;
+        accountNumber?: T;
+        portalUrl?: T;
+      };
+  mobileMoney?:
+    | T
+    | {
+        enabled?: T;
+        providerName?: T;
+        accountName?: T;
+        accountNumber?: T;
+        instructions?: T;
+      };
+  bankTransfer?:
+    | T
+    | {
+        enabled?: T;
+        bankName?: T;
+        accountName?: T;
+        accountNumber?: T;
+        swiftCode?: T;
+        iban?: T;
+        bankCode?: T;
+        branchCode?: T;
+        ribKey?: T;
+        bankAddress?: T;
+      };
+  whatsappConfirmationMessage?: T;
+  faqs?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "header_select".
+ */
+export interface HeaderSelect<T extends boolean = true> {
+  navItems?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              newTab?: T;
+            };
+        subLinks?:
+          | T
+          | {
+              link?:
+                | T
+                | {
+                    label?: T;
+                    url?: T;
+                    newTab?: T;
+                    description?: T;
+                  };
+              id?: T;
+            };
+        id?: T;
+      };
+  showSearch?: T;
+  showDonateCta?: T;
+  donateLabel?: T;
+  donateUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "footer_select".
+ */
+export interface FooterSelect<T extends boolean = true> {
+  missionSummary?: T;
+  columns?:
+    | T
+    | {
+        heading?: T;
+        links?:
+          | T
+          | {
+              link?:
+                | T
+                | {
+                    label?: T;
+                    url?: T;
+                    newTab?: T;
+                  };
+              id?: T;
+            };
+        id?: T;
+      };
+  showNewsletter?: T;
+  showOfficeMapCard?: T;
+  legalLinks?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              newTab?: T;
+            };
+        id?: T;
+      };
+  copyrightNotice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

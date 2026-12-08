@@ -14,3 +14,10 @@ minimumReleaseAgeExclude:
   - '@payloadcms/translations@3.95.0'
   - '@payloadcms/ui@3.95.0'
   - payload@3.95.0
+  - '@payloadcms/live-preview-react@3.95.0'
+  - '@payloadcms/live-preview@3.95.0'
+  - '@payloadcms/plugin-form-builder@3.95.0'
+  - '@payloadcms/plugin-nested-docs@3.95.0'
+  - '@payloadcms/plugin-redirects@3.95.0'
+  - '@payloadcms/plugin-search@3.95.0'
+  - '@payloadcms/plugin-seo@3.95.0'

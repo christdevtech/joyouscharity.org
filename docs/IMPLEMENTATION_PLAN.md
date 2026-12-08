@@ -53,11 +53,11 @@ Cloudflare Worker (@opennextjs/cloudflare — Next.js 16 + Payload CMS 3.95)
 | :--- | :--- | :--- |
 | **Worker Name** | `joyouscharity-staging` | `joyouscharity-web` |
 | **URL** | `https://joyouscharity-staging.michaelbellah5.workers.dev` | `https://joyouscharity.org` / `www.joyouscharity.org` |
-| **D1 Database** | `joyouscharity-db-staging` | `joyouscharity-db` |
+| **D1 Database** | `joyouscharity-db-staging` (`3bfbc22c-fc66-4b5a-bd32-4d7b8aa8bfe6`) | `joyouscharity-db` (`aca7bab1-1455-45c2-98c5-488bf16eea68`) |
 | **R2 Public Bucket (`R2`)** | `joyouscharity-media-staging` | `joyouscharity-media` |
 | **R2 Private Bucket (`R2_PRIVATE`)** | `joyouscharity-private-staging` | `joyouscharity-private` |
 | **R2 ISR Cache (`NEXT_INC_CACHE_R2_BUCKET`)** | `joyouscharity-cache-staging` | `joyouscharity-cache` |
-| **Email Sending Domain (`EMAIL`)** | `christdev.com` *(during pre-cutover staging tests)* or `joyouscharity.org` *(if DNS moved early)* | `joyouscharity.org` (`notifications@joyouscharity.org`) |
+| **Email Sending Domain (`EMAIL`)** | `joyouscharity.org` *(graceful log-only fallback until DNS cutover)* | `joyouscharity.org` (`notifications@joyouscharity.org`) |
 
 ### Required `wrangler.jsonc` Hardening
 - Replace template placeholders (`my-app`, `DATABASE_ID`) with the exact resource names/UUIDs provisioned in account `da1236b83cfcd90ab58933829ab4def5`.

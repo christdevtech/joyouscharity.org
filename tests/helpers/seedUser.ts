@@ -2,8 +2,10 @@ import { getPayload } from 'payload'
 import config from '../../src/payload.config.js'
 
 export const testUser = {
+  name: 'Test Admin',
   email: 'dev@payloadcms.com',
   password: 'test',
+  roles: ['admin'] as ('admin' | 'editor' | 'author')[],
 }
 
 /**

@@ -10,7 +10,12 @@ import { r2Storage } from '@payloadcms/storage-r2'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
-import migrations from './db/migrations'
+import { SiteSettings } from './globals/SiteSettings'
+import { DonationSettings } from './globals/DonationSettings'
+import { Header } from './globals/Header'
+import { Footer } from './globals/Footer'
+import { migrations } from './migrations'
+import { cloudflareEmailAdapter } from './utilities/cloudflareEmailAdapter'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -50,7 +55,7 @@ const cloudflareLogger = {
   error: createLog('error', console.error),
   fatal: createLog('fatal', console.error),
   silent: () => {},
-} as any // Use PayloadLogger type when it's exported
+} as any // Use PayloadLogger type when exported
 
 const cloudflare =
   isCLI || !isProduction
@@ -63,21 +68,48 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    meta: {
+      titleSuffix: ' — Joyous Charity CMS',
+    },
+    components: {
+      graphics: {
+        Icon: '@/components/Admin/BrandIcon#BrandIcon',
+        Logo: '@/components/Admin/BrandLogo#BrandLogo',
+      },
+      beforeLogin: ['@/components/Admin/BeforeLogin#BeforeLogin'],
+      beforeDashboard: ['@/components/Admin/BeforeDashboard#BeforeDashboard'],
+    },
+    livePreview: {
+      breakpoints: [
+        { label: 'Mobile', name: 'mobile', width: 390, height: 844 },
+        { label: 'Tablet', name: 'tablet', width: 768, height: 1024 },
+        { label: 'Desktop', name: 'desktop', width: 1440, height: 900 },
+      ],
+    },
   },
   collections: [Users, Media],
+  globals: [SiteSettings, DonationSettings, Header, Footer],
   editor: lexicalEditor(),
+  email: cloudflareEmailAdapter({
+    binding: cloudflare.env.EMAIL,
+    defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || 'notifications@joyouscharity.org',
+    defaultFromName: process.env.EMAIL_FROM_NAME || 'Joyous Charity Organization',
+  }),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: sqliteD1Adapter({
     binding: cloudflare.env.D1,
+    prodMigrations: migrations,
   }),
   logger: isProduction ? cloudflareLogger : undefined,
   plugins: [
     r2Storage({
       bucket: cloudflare.env.R2,
-      collections: { media: true },
+      collections: {
+        media: true,
+      },
     }),
   ],
 })

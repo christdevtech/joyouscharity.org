@@ -1,13 +1,56 @@
 import type { CollectionConfig } from 'payload'
+import { adminFieldOnly, adminOnly, canAccessAdmin, selfOrAdmin } from '@/access'
 
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
-    useAsTitle: 'email',
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'email', 'roles', 'updatedAt'],
+    group: 'Administration',
+    description: 'CMS administrators, editors, and authors who manage joyouscharity.org.',
   },
-  auth: true,
+  access: {
+    admin: canAccessAdmin,
+    read: selfOrAdmin,
+    create: adminOnly,
+    update: selfOrAdmin,
+    delete: adminOnly,
+  },
+  auth: {
+    tokenExpiration: 7200, // 2 hours
+    maxLoginAttempts: 5,
+    lockTime: 600_000, // 10 minutes
+  },
   fields: [
-    // Email added by default
-    // Add more fields as needed
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+      admin: {
+        description: 'Full display name shown on authored posts and in the admin panel.',
+      },
+    },
+    {
+      name: 'roles',
+      type: 'select',
+      hasMany: true,
+      required: true,
+      defaultValue: ['editor'],
+      saveToJWT: true,
+      options: [
+        { label: 'Admin (Full Access)', value: 'admin' },
+        { label: 'Editor (Manage All Content & Forms)', value: 'editor' },
+        { label: 'Author (Write & Edit News Posts)', value: 'author' },
+      ],
+      access: {
+        create: adminFieldOnly,
+        update: adminFieldOnly,
+      },
+      admin: {
+        description:
+          'Only Admins can change user roles. Roles are stored in the JWT for fast access checks.',
+      },
+    },
   ],
+  timestamps: true,
 }
