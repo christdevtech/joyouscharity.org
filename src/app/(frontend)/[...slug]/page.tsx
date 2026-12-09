@@ -4,8 +4,8 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
-import { getPageBySlug } from '@/lib/cms/queries'
-import { getMediaUrl } from '@/lib/utils'
+import { getPageBySlug, getSiteGlobals } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,14 +52,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   const joined = slug.map(decodeURIComponent).join('/')
-  const page = await getPageBySlug(joined)
+  const [page, { siteSettings }] = await Promise.all([getPageBySlug(joined), getSiteGlobals()])
   if (!page) return { title: 'Page Not Found' }
-  const og = getMediaUrl(page.meta?.image)
-  return {
+  return buildSeoMetadata({
     title: page.meta?.title || page.title,
-    description: page.meta?.description || undefined,
-    openGraph: og ? { images: [{ url: og.url, alt: og.alt }] } : undefined,
-  }
+    description: page.meta?.description,
+    path: `/${joined}`,
+    imageCandidates: [page.meta?.image, siteSettings?.defaultOgImage],
+    imageAlt: page.meta?.title || page.title,
+    siteSettings,
+  })
 }
 
 /**

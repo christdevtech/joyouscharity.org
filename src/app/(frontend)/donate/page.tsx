@@ -7,14 +7,16 @@ import { ManualDonationChannels } from '@/components/Donations/ManualDonationCha
 import { Accordion } from '@/components/ui/Accordion'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getPrograms, getSiteGlobals } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Donate & Support Active Campaigns',
   description:
     'Support Joyous Charity Organization online via CamerPay (MTN MoMo, Orange Money, Visa/Mastercard, PayPal), WorldRemit, or Ecobank Cameroon bank transfer.',
-}
+  path: '/donate',
+})
 
 export default async function DonatePage({
   searchParams,

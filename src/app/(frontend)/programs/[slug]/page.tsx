@@ -11,6 +11,7 @@ import { RichText } from '@/components/RichText/RichText'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { SocialShareBar } from '@/components/Icons/SocialShareBar'
 import { getProgramBySlug, getPrograms, getSiteGlobals } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { formatCurrency, getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
@@ -21,14 +22,19 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const program = await getProgramBySlug(decodeURIComponent(slug))
+  const [program, { siteSettings }] = await Promise.all([
+    getProgramBySlug(decodeURIComponent(slug)),
+    getSiteGlobals(),
+  ])
   if (!program) return { title: 'Program Not Found' }
-  const hero = getMediaUrl(program.heroImage)
-  return {
+  return buildSeoMetadata({
     title: program.meta?.title || program.title,
     description: program.meta?.description || program.summary,
-    openGraph: hero ? { images: [{ url: hero.url, alt: hero.alt }] } : undefined,
-  }
+    path: `/programs/${program.slug}`,
+    imageCandidates: [program.meta?.image, program.heroImage, siteSettings?.defaultOgImage],
+    imageAlt: program.title,
+    siteSettings,
+  })
 }
 
 export default async function ProgramDetailPage({

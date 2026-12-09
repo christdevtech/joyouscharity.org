@@ -7,15 +7,17 @@ import { ClusterGallery } from '@/components/Gallery/ClusterGallery'
 import type { GalleryMediaItem } from '@/components/Gallery/LightboxModal'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getGalleryMedia } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { cn } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Photo & Video Gallery',
   description:
     'Browse Joyous Charity Organization field photography and outreach videos across Cameroon with full zoom lightbox viewing.',
-}
+  path: '/gallery',
+})
 
 const CATEGORIES = [
   { key: 'all', label: 'All Moments', icon: 'camera' },

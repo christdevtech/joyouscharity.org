@@ -6,14 +6,16 @@ import { DynamicForm } from '@/components/Forms/DynamicForm'
 import { FallbackContactForm } from '@/components/Forms/FallbackContactForm'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getContactForm, getSiteGlobals } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Contact Joyous Charity Organization',
   description:
     'Reach our Molyko-Buea, Cameroon office by phone, WhatsApp, email, or online contact form.',
-}
+  path: '/contact',
+})
 
 export default async function ContactPage() {
   const [{ siteSettings }, contactForm] = await Promise.all([getSiteGlobals(), getContactForm()])

@@ -5,15 +5,17 @@ import { AnimatedShapeBackdrop } from '@/components/motion/AnimatedShapeBackdrop
 import { Reveal } from '@/components/motion/Reveal'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getReports } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { cn, formatDate, getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Newsletters, Progress Reports & Project Proposals (EN / FR)',
   description:
     'Download official Joyous Charity Organization newsletters, progress reports, and project budget proposals in English and French.',
-}
+  path: '/reports',
+})
 
 export default async function ReportsPage({
   searchParams,

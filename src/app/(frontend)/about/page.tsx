@@ -6,15 +6,17 @@ import { AnimatedShapeBackdrop } from '@/components/motion/AnimatedShapeBackdrop
 import { Reveal } from '@/components/motion/Reveal'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getPageBySlug, getPartners } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'About Joyous Charity Organization',
   description:
     'Founded in 2018 by Atud Clovis Tendong and legalized in Cameroon (N°442/G. 37/C84/VOL I/SAAJP), discover our story, mission, vision, focus areas, and partners.',
-}
+  path: '/about',
+})
 
 const FOCUS_PILLARS = [
   {

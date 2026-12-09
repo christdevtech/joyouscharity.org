@@ -4,12 +4,14 @@ import { AnimatedShapeBackdrop } from '@/components/motion/AnimatedShapeBackdrop
 import { Reveal } from '@/components/motion/Reveal'
 import { VolunteerWizard } from '@/components/Forms/VolunteerWizard'
 import { AppIcon } from '@/components/Icons/AppIcon'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Volunteer & Become a Member',
   description:
     'Join Joyous Charity Organization as a local or international volunteer across 23+ specialist areas in education, health, agriculture, media, fundraising, and community outreach.',
-}
+  path: '/volunteer',
+})
 
 const HIGHLIGHTS = [
   {

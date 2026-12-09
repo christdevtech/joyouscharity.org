@@ -1,14 +1,30 @@
 import React from 'react'
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { AnimatedShapeBackdrop } from '@/components/motion/AnimatedShapeBackdrop'
 import { AnimatedCounter, Reveal } from '@/components/motion/Reveal'
 import { CampaignCard } from '@/components/Fundraising/CampaignCard'
 import { AppIcon } from '@/components/Icons/AppIcon'
-import { getPageBySlug, getPartners, getPosts, getPrograms } from '@/lib/cms/queries'
+import { getPageBySlug, getPartners, getPosts, getPrograms, getSiteGlobals } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { formatDate, getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [cmsHome, { siteSettings }] = await Promise.all([getPageBySlug('home'), getSiteGlobals()])
+  const orgName = siteSettings?.organizationName || 'Joyous Charity Organization'
+  const slogan = siteSettings?.slogan || "Let's Smile Together"
+  return buildSeoMetadata({
+    title: cmsHome?.meta?.title || `${orgName} — ${slogan}`,
+    absoluteTitle: cmsHome?.meta?.title || `${orgName} — ${slogan}`,
+    description: cmsHome?.meta?.description,
+    path: '/',
+    imageCandidates: [cmsHome?.meta?.image, siteSettings?.defaultOgImage],
+    siteSettings,
+  })
+}
 
 export default async function HomePage() {
   const cmsHome = await getPageBySlug('home')

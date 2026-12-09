@@ -8,7 +8,8 @@ import { AnimatedProgressBar } from '@/components/motion/Reveal'
 import { RichText } from '@/components/RichText/RichText'
 import { SocialShareBar } from '@/components/Icons/SocialShareBar'
 import { AppIcon } from '@/components/Icons/AppIcon'
-import { getPostBySlug } from '@/lib/cms/queries'
+import { getPostBySlug, getSiteGlobals } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { formatCurrency, formatDate, getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
@@ -19,18 +20,22 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const post = await getPostBySlug(decodeURIComponent(slug))
+  const [post, { siteSettings }] = await Promise.all([
+    getPostBySlug(decodeURIComponent(slug)),
+    getSiteGlobals(),
+  ])
   if (!post) return { title: 'Story Not Found' }
-  const hero = getMediaUrl(post.heroImage)
-  return {
+  return buildSeoMetadata({
     title: post.meta?.title || post.title,
-    description: post.meta?.description || post.excerpt || undefined,
-    openGraph: {
-      type: 'article',
-      publishedTime: post.publishedAt || undefined,
-      ...(hero ? { images: [{ url: hero.url, alt: hero.alt }] } : {}),
-    },
-  }
+    description: post.meta?.description || post.excerpt,
+    path: `/news/${post.slug}`,
+    type: 'article',
+    publishedTime: post.publishedAt || post.createdAt,
+    modifiedTime: post.updatedAt,
+    imageCandidates: [post.meta?.image, post.heroImage, siteSettings?.defaultOgImage],
+    imageAlt: post.title,
+    siteSettings,
+  })
 }
 
 export default async function NewsDetailPage({

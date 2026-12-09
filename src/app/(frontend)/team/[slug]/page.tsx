@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { AnimatedShapeBackdrop } from '@/components/motion/AnimatedShapeBackdrop'
 import { AppIcon } from '@/components/Icons/AppIcon'
-import { getTeamMemberBySlug } from '@/lib/cms/queries'
+import { getSiteGlobals, getTeamMemberBySlug } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
@@ -15,12 +16,21 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const member = await getTeamMemberBySlug(decodeURIComponent(slug))
+  const [member, { siteSettings }] = await Promise.all([
+    getTeamMemberBySlug(decodeURIComponent(slug)),
+    getSiteGlobals(),
+  ])
   if (!member) return { title: 'Team Member Not Found' }
-  return {
+  return buildSeoMetadata({
     title: `${member.name} — ${member.position}`,
-    description: member.bio || member.testimonial || `${member.name}, ${member.position} at Joyous Charity Organization.`,
-  }
+    description:
+      member.bio || member.testimonial || `${member.name}, ${member.position} at Joyous Charity Organization.`,
+    path: `/team/${member.slug}`,
+    type: 'profile',
+    imageCandidates: [member.photo, siteSettings?.defaultOgImage],
+    imageAlt: `${member.name} — ${member.position}`,
+    siteSettings,
+  })
 }
 
 export default async function TeamMemberDetailPage({

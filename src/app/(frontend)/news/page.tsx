@@ -6,15 +6,17 @@ import { AnimatedShapeBackdrop } from '@/components/motion/AnimatedShapeBackdrop
 import { Reveal } from '@/components/motion/Reveal'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getNewsCategories, getPosts } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { cn, formatDate, getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'News & Field Stories',
   description:
     'Read field updates, outreach stories, scholarship drives, orphanage visits, and community impact reports from Joyous Charity Organization in Cameroon.',
-}
+  path: '/news',
+})
 
 export default async function NewsPage({
   searchParams,

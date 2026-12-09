@@ -7,6 +7,7 @@ import { AnimatedCounter, Reveal } from '@/components/motion/Reveal'
 import { ClusterGallery } from '@/components/Gallery/ClusterGallery'
 import type { GalleryMediaItem } from '@/components/Gallery/LightboxModal'
 import { HeroSlideshow, type HeroSlideItem } from '@/components/Hero/HeroSlideshow'
+import { TestimonialsSlider } from '@/components/Testimonials/TestimonialsSlider'
 import { CampaignCard } from '@/components/Fundraising/CampaignCard'
 import { CamerPayDonateWidget } from '@/components/Donations/CamerPayDonateWidget'
 import { ManualDonationChannels } from '@/components/Donations/ManualDonationChannels'
@@ -830,7 +831,7 @@ export const RenderBlocks: React.FC<{ blocks?: LayoutBlock[] | null }> = async (
                     role: m.position,
                     avatar: getMediaUrl(m.photo),
                   })),
-              ].slice(0, 6)
+              ].slice(0, 12)
 
               if (quotes.length === 0) return null
 
@@ -848,40 +849,7 @@ export const RenderBlocks: React.FC<{ blocks?: LayoutBlock[] | null }> = async (
                       </h2>
                     </Reveal>
 
-                    <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                      {quotes.map((q, qIdx) => (
-                        <Reveal
-                          key={q.id}
-                          delay={qIdx * 0.08}
-                          className="flex flex-col rounded-3xl border border-white bg-white/90 p-7 shadow-lg shadow-black/[0.04] backdrop-blur-md"
-                        >
-                          <div className="mb-3 text-3xl font-black text-[#A20019]/25">&ldquo;</div>
-                          <p className="flex-1 text-sm leading-relaxed text-[#443E49] italic">
-                            {q.quote}
-                          </p>
-                          <div className="mt-5 flex items-center gap-3 border-t border-neutral-100 pt-4">
-                            {q.avatar ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={q.avatar.url}
-                                alt={q.author}
-                                className="h-11 w-11 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FDF2F4] text-[#A20019]">
-                                <AppIcon name="message-circle" size={18} />
-                              </div>
-                            )}
-                            <div>
-                              <div className="font-display text-sm font-bold text-[#18141A]">
-                                {q.author}
-                              </div>
-                              {q.role && <div className="text-xs text-[#0E7C4B]">{q.role}</div>}
-                            </div>
-                          </div>
-                        </Reveal>
-                      ))}
-                    </div>
+                    <TestimonialsSlider items={quotes} />
                   </div>
                 </AnimatedShapeBackdrop>
               )

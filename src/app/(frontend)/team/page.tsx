@@ -5,15 +5,17 @@ import { AnimatedShapeBackdrop } from '@/components/motion/AnimatedShapeBackdrop
 import { Reveal } from '@/components/motion/Reveal'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getTeamMembers } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { getMediaUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Our Team, Coordinators & International Ambassadors',
   description:
     'Meet the dedicated founders, coordinators, volunteers, and international ambassadors powering Joyous Charity Organization.',
-}
+  path: '/team',
+})
 
 const GROUPS = [
   { key: 'leadership', title: 'Founder & Executive Leadership' },

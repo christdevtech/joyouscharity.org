@@ -4,7 +4,7 @@ import { Outfit, Plus_Jakarta_Sans } from 'next/font/google'
 import { SiteHeader } from '@/components/Header/SiteHeader'
 import { SiteFooter } from '@/components/Footer/SiteFooter'
 import { getSiteGlobals } from '@/lib/cms/queries'
-import { getMediaUrl } from '@/lib/utils'
+import { buildSeoMetadata, getCanonicalSiteUrl } from '@/lib/seo/buildMetadata'
 import './globals.css'
 
 export const dynamic = 'force-dynamic'
@@ -25,24 +25,27 @@ const jakarta = Plus_Jakarta_Sans({
 
 export async function generateMetadata(): Promise<Metadata> {
   const { siteSettings } = await getSiteGlobals()
-  const siteUrl = (process.env.NEXT_PUBLIC_SERVER_URL || 'https://joyouscharity.org').replace(/\/$/, '')
-  const og = getMediaUrl(siteSettings?.defaultOgImage)
+  const siteUrl = getCanonicalSiteUrl()
+  const orgName = siteSettings?.organizationName || 'Joyous Charity Organization'
+  const slogan = siteSettings?.slogan || "Let's Smile Together"
+  const base = buildSeoMetadata({
+    title: `${orgName} — ${slogan}`,
+    absoluteTitle: `${orgName} — ${slogan}`,
+    path: '/',
+    imageCandidates: [siteSettings?.defaultOgImage],
+    siteSettings,
+  })
 
   return {
+    ...base,
     metadataBase: new URL(siteUrl),
     title: {
-      default: "Joyous Charity Organization — Let's Smile Together",
-      template: '%s | Joyous Charity Organization',
+      default: `${orgName} — ${slogan}`,
+      template: `%s | ${orgName}`,
     },
-    description:
-      'Legalized Cameroon NGO empowering orphans, youths, widows, and persons with disabilities through scholarships, menstrual dignity, clean water, sustainable agriculture, and community care.',
-    openGraph: {
-      type: 'website',
-      siteName: siteSettings?.organizationName || 'Joyous Charity Organization',
-      ...(og ? { images: [{ url: og.url, alt: og.alt }] } : {}),
-    },
-    twitter: {
-      card: 'summary_large_image',
+    icons: {
+      icon: '/images/joyous-charity-logo.png',
+      apple: '/images/joyous-charity-logo.png',
     },
   }
 }

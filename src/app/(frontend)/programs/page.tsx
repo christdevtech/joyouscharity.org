@@ -6,15 +6,17 @@ import { Reveal } from '@/components/motion/Reveal'
 import { CampaignCard } from '@/components/Fundraising/CampaignCard'
 import { AppIcon } from '@/components/Icons/AppIcon'
 import { getProgramCategories, getPrograms } from '@/lib/cms/queries'
+import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
 import { cn } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Programs & Active Fundraising Campaigns',
   description:
     'Explore Joyous Charity Organization’s active fundraising drives and ongoing programs across education, orphanage feeding, clean water, sanitary dignity, agriculture, women empowerment, and disability inclusion.',
-}
+  path: '/programs',
+})
 
 export default async function ProgramsPage({
   searchParams,
