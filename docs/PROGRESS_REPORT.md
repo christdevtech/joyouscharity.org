@@ -30,7 +30,8 @@
 
 - **Cloudflare Account:** `da1236b83cfcd90ab58933829ab4def5` (`michaelbellah5.workers.dev`).
 - **Email Sending:** Pre-wired for `joyouscharity.org` (`notifications@joyouscharity.org`) via Cloudflare's native `send_email` binding (`EMAIL`). Non-blocking graceful log fallback on staging until `joyouscharity.org` DNS moves to Cloudflare so production email activates with zero code changes.
-- **Donation Channels:** The 4 existing verified channels (**PayPal, WorldRemit, MTN Mobile Money, Ecobank Cameroon Bank Wire**) modernized with one-click copy, impact tiers, and WhatsApp confirmation — plus an optional CMS URL field ready for any future online payment gateway.
+- **Donation Channels & Fundraising:** Online **CamPay (`camerpay.biz`)** payment gateway (MTN Mobile Money, Orange Money, and Card Checkout) powering live **Active Fundraising Campaigns** (weekly/monthly/quarterly/yearly goals with real-time progress bars & donor receipts), alongside the 4 existing manual channels (**PayPal, WorldRemit, MTN Mobile Money, Ecobank Cameroon Bank Wire**) modernized with one-click copy and WhatsApp confirmation.
+- **Visual Icon System:** Centralized 70-icon registry (`Charity & Disability Inclusion`, `General Web`, `Social Media`) with a live visual searchable Admin Icon Picker (`IconPickerField`), universal `<AppIcon />`, and reusable `<SocialShareBar />`.
 - **Languages:** English by default across the site, with explicit `en` / `fr` language tagging on downloadable `Reports`.
 
 ---

@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { adminOrEditor, anyone } from '@/access'
+import { iconField } from '@/fields/icon'
 import { createRevalidateGlobalHook } from '@/hooks/revalidateGlobal'
 
 export const SiteSettings: GlobalConfig = {
@@ -205,6 +206,7 @@ export const SiteSettings: GlobalConfig = {
                         { label: 'YouTube', value: 'youtube' },
                         { label: 'WhatsApp', value: 'whatsapp' },
                         { label: 'TikTok', value: 'tiktok' },
+                        { label: 'Telegram', value: 'telegram' },
                       ],
                       admin: { width: '40%' },
                     },
@@ -216,6 +218,13 @@ export const SiteSettings: GlobalConfig = {
                     },
                   ],
                 },
+                iconField({
+                  name: 'icon',
+                  label: 'Social Icon',
+                  defaultCategory: 'social',
+                  description:
+                    'Pick the social icon visually (defaults automatically to the chosen platform if left blank).',
+                }),
               ],
             },
           ],

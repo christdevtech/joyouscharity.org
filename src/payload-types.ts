@@ -456,8 +456,12 @@ export interface SiteSetting {
    */
   socialLinks?:
     | {
-        platform: 'facebook' | 'instagram' | 'twitter' | 'linkedin' | 'youtube' | 'whatsapp' | 'tiktok';
+        platform: 'facebook' | 'instagram' | 'twitter' | 'linkedin' | 'youtube' | 'whatsapp' | 'tiktok' | 'telegram';
         url: string;
+        /**
+         * Pick the social icon visually (defaults automatically to the chosen platform if left blank).
+         */
+        icon?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -512,6 +516,10 @@ export interface DonationSetting {
    */
   impactTiers?:
     | {
+        /**
+         * Pick an icon representing what this donation funds.
+         */
+        icon?: string | null;
         amount: string;
         title: string;
         description: string;
@@ -519,6 +527,20 @@ export interface DonationSetting {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Online MTN Mobile Money, Orange Money, and Card donations powered by CamPay (camerpay.biz). API keys and webhook secrets are stored safely in Cloudflare Worker Secrets (CAMPAY_PERMANENT_TOKEN / CAMPAY_WEBHOOK_KEY), never in the database.
+   */
+  campay?: {
+    enabled?: boolean | null;
+    environment?: ('demo' | 'live') | null;
+    /**
+     * Used to convert USD donation tiers into integer XAF amounts for CamPay mobile money checkout.
+     */
+    usdToXafRate?: number | null;
+    minimumAmountXaf?: number | null;
+    enableDirectMobilePush?: boolean | null;
+    enableHostedCheckout?: boolean | null;
+  };
   paypal?: {
     enabled?: boolean | null;
     businessEmail?: string | null;
@@ -599,6 +621,10 @@ export interface Header {
          */
         subLinks?:
           | {
+              /**
+               * Optional icon displayed beside this dropdown menu item.
+               */
+              icon?: string | null;
               link: {
                 label: string;
                 /**
@@ -698,6 +724,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         platform?: T;
         url?: T;
+        icon?: T;
         id?: T;
       };
   announcementBar?:
@@ -736,11 +763,22 @@ export interface DonationSettingsSelect<T extends boolean = true> {
   impactTiers?:
     | T
     | {
+        icon?: T;
         amount?: T;
         title?: T;
         description?: T;
         featured?: T;
         id?: T;
+      };
+  campay?:
+    | T
+    | {
+        enabled?: T;
+        environment?: T;
+        usdToXafRate?: T;
+        minimumAmountXaf?: T;
+        enableDirectMobilePush?: T;
+        enableHostedCheckout?: T;
       };
   paypal?:
     | T
@@ -814,6 +852,7 @@ export interface HeaderSelect<T extends boolean = true> {
         subLinks?:
           | T
           | {
+              icon?: T;
               link?:
                 | T
                 | {

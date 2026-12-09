@@ -1,6 +1,7 @@
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { IconPickerField as IconPickerField_4aceee04b898ceb6439e1c6181f11e8b } from '@/components/Admin/IconPickerField'
 import { BrandIcon as BrandIcon_0fa51e75b3aa7fd93c76120e01e251bc } from '@/components/Admin/BrandIcon'
 import { BrandLogo as BrandLogo_8f3b1367459ba928272356e0e6a3f7c2 } from '@/components/Admin/BrandLogo'
 import { BeforeDashboard as BeforeDashboard_38646185cdf97cdc1988d32be82f7290 } from '@/components/Admin/BeforeDashboard'
@@ -13,6 +14,7 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  "@/components/Admin/IconPickerField#IconPickerField": IconPickerField_4aceee04b898ceb6439e1c6181f11e8b,
   "@/components/Admin/BrandIcon#BrandIcon": BrandIcon_0fa51e75b3aa7fd93c76120e01e251bc,
   "@/components/Admin/BrandLogo#BrandLogo": BrandLogo_8f3b1367459ba928272356e0e6a3f7c2,
   "@/components/Admin/BeforeDashboard#BeforeDashboard": BeforeDashboard_38646185cdf97cdc1988d32be82f7290,

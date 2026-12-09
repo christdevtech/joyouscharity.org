@@ -89,8 +89,14 @@ Cloudflare Worker (@opennextjs/cloudflare — Next.js 16 + Payload CMS 3.95)
 
 #### Group: *Content*
 1. **`pages`**: Modular block-based page builder (`Hero`, `layout` blocks, `SEO` tab, `publishedAt`, `slug`, Drafts + Autosave + Live Preview).
-2. **`programs`** *(migrates all 8 WP `projects`)*:
-   - Fields: `title`, `slug`, `summary`, `categories` (rel → `program-categories`), `status` (`active` | `upcoming` | `completed`), `location`, `dateOfExecution`, `financialTarget`, `amountRaised`, `heroImage` (rel → `media`), `content` (Lexical rich text), `gallery` (array of `media` with captions → renders in Zoom Lightbox!), `relatedProposal` (rel → `documents`), `relatedPosts`, `SEO` tab.
+2. **`programs`** *(migrates all 8 WP `projects` + powers **Active Fundraising Campaigns**!)*:
+   - Fields: `title`, `slug`, `icon` (visual `iconField()`), `summary`, `categories` (rel → `program-categories`), `status` (`active-fundraising` | `ongoing` | `upcoming` | `completed`), **`isFundraisingOpen`** (boolean — surfaces campaign prominently in Active Fundraising showcases & Donate selector!), **`fundraisingCadence`** (`weekly` | `monthly` | `quarterly` | `yearly` | `one-time` | `ongoing`), `location`, `dateOfExecution`, `endDate` (optional campaign deadline), **`financialTarget`** (USD total budget/goal, e.g. `10000`), **`amountRaised`** (auto-updated by verified `Donations` + offline adjustments), **`donorCount`**, `presetAmounts` (custom suggested gift pills for this campaign), `heroImage` (rel → `media`), `content` (Lexical rich text), `gallery` (array of `media` with captions → renders in Zoom Lightbox!), `relatedProposal` (rel → `documents`), `relatedPosts`, `SEO` tab.
+   - Enables visitors to immediately see active fundraising drives (*Yearly Back-to-School \$10,000*, *Daily Orphanage Feeding*, *Clean Water*, *Sanitary Pads*, *Agricultural Projects*, *Women & Widows Empowerment Machines*) with live progress bars and direct 1-click **Donate to This Campaign** checkout via **CamPay (`camerpay.biz`)** or manual channels!
+3. **`donations`** *(NEW — Fundraising & CamPay Transaction Ledger)*:
+   - Admin-only read/update access (visitors only create via verified `/api/donations/campay/initiate` or receive status check by unique reference).
+   - Fields: `reference` (unique), `externalReference` (CamPay reference), `campaign` (rel → `programs`, optional for General Fund), `donorName`, `donorEmail`, `donorPhone`, `amountUsd`, `amountXaf`, `currency` (`USD` | `XAF`), `paymentMethod` (`campay-momo` | `campay-card` | `paypal` | `worldremit` | `mtn-momo-manual` | `bank-transfer` | `offline-cash`), `status` (`pending` | `completed` | `failed` | `refunded`), `isAnonymous`, `donorMessage`, `receiptSent`.
+   - `afterChange` hook (guarded via `req.context` + `req` threaded): when a donation transitions to `completed`, automatically recalculates/updates the linked Campaign's `amountRaised` and `donorCount` and dispatches dual branded Donation Receipt (to Donor) + Admin Alert (to Joyous Charity) via Cloudflare Email Service!
+   - Non-technical staff can also log offline/bank/MoMo/WorldRemit/cash donations directly in Payload Admin so every campaign's progress bar stays 100% accurate and transparent!
 3. **`posts`** *(migrates all 57 WP `post` items)*:
    - Fields: `title`, `slug`, `excerpt`, `heroImage`, `content` (Lexical rich text **with inline `GalleryBlock` & `VideoBlock` support** so all 52 posts with image clusters render as interactive Zoom Lightbox galleries!), `categories` (rel → `categories`), `relatedProgram` (rel → `programs`), `authors` (rel → `users`), `publishedAt` (preserving original WP publish dates), `featured` toggle, `SEO` tab.
 4. **`reports`** *(migrates all 9 PDF newsletters & project proposals)*:
@@ -145,7 +151,24 @@ All animations live in reusable client primitives (`src/components/motion/`) wit
 4. **`AnimatedProgressBar`:** Smoothly filling progress indicator on Program cards & pages when `financialTarget` and `amountRaised` are populated.
 5. **Micro-Interactions:** Tactile card hover elevation with subtle border glow, magnetic/shimmer primary Donate CTA, animated tab indicator pills on category filters, smooth height-animated FAQ accordions, and instant toast feedback on one-click Bank/MoMo copy buttons.
 
-### C. Crafted Header & Footer
+### C. Visual Icon System (`src/lib/icons/` + `src/components/Icons/` + `IconPickerField`)
+- **Single-Source-of-Truth Registry (`src/lib/icons/registry.ts`):** Curated icon sets across 3 categories:
+  1. **Charity, Less-Privileged & Disability Inclusion** (30 icons incl. custom SVGs for Wheelchair/Mobility, Braille/Vision Support, Sanitary Pads/Dignity, Sewing/Vocational Machines + Lucide charity/humanitarian icons).
+  2. **General Web & UI** (32 icons).
+  3. **Social Media & Sharing** (8 crisp brand SVGs: Facebook, Instagram, X, LinkedIn, YouTube, WhatsApp, TikTok, Telegram).
+- **Visual Admin Picker (`IconPickerField` + `iconField()`):** Searchable, category-tabbed visual grid right inside Payload Admin so non-technical editors see every icon before picking.
+- **Universal Renderer & Sharing:** `<AppIcon />` renders everywhere on the frontend; `<SocialShareBar />` enables 1-click sharing of Fundraising Campaigns, Programs, and Posts across WhatsApp, Facebook, X, LinkedIn, Telegram, Email, and Copy Link.
+
+### D. CamPay (`camerpay.biz`) Payment Gateway Integration
+- **Endpoints (`src/app/api/donations/campay/`):**
+  - `POST /api/donations/campay/initiate`: Validates campaign + amount (USD or integer XAF via `DonationSettings.campay.usdToXafRate`), creates a `pending` record in `donations`, and initiates either:
+    - **Direct MTN/Orange Mobile Money USSD Push** (`POST /api/collect/`), returning status polling token; OR
+    - **Hosted Checkout Payment Link** (`POST /api/get_payment_link/`), redirecting donor to CamPay's secure Card + Mobile checkout.
+  - `GET /api/donations/campay/status?ref=...`: Verifies live status against CamPay (`GET /api/transaction/{reference}/`) and updates the `donations` record safely (never trusts client-only status).
+  - `POST /api/donations/campay/webhook`: Validates CamPay webhook signature/key, re-verifies status directly with CamPay's `/api/transaction/{reference}/` API (defense in depth), marks `donations` record `completed`, updates Campaign `amountRaised` + `donorCount`, and sends dual branded Donor Receipt + Admin Notification emails.
+- **Secrets (Cloudflare Wrangler Secrets only — never in DB/Git):** `CAMPAY_PERMANENT_TOKEN` (or `CAMPAY_APP_USERNAME` + `CAMPAY_APP_PASSWORD`) and `CAMPAY_WEBHOOK_KEY`.
+
+### E. Crafted Header & Footer
 - **Header (`src/components/Header/`):**
   - Dismissible CMS **Announcement Bar** (Merlot-to-Green subtle gradient with live pulse dot for active drives).
   - **Scroll-Reactive Glassmorphic Bar:** Transparent/elevated over dark hero sections, smoothly transitioning on scroll into a frosted translucent surface (`backdrop-blur-md`) with crisp shadow and compact height.

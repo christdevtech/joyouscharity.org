@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { adminOrEditor, anyone } from '@/access'
+import { iconField } from '@/fields/icon'
 import { createRevalidateGlobalHook } from '@/hooks/revalidateGlobal'
 
 export const DonationSettings: GlobalConfig = {
@@ -44,6 +45,13 @@ export const DonationSettings: GlobalConfig = {
                 description: 'Show donors the tangible impact of common gift amounts.',
               },
               fields: [
+                iconField({
+                  name: 'icon',
+                  label: 'Impact Icon',
+                  defaultCategory: 'charity',
+                  defaultValue: 'hand-heart',
+                  description: 'Pick an icon representing what this donation funds.',
+                }),
                 {
                   type: 'row',
                   fields: [
@@ -71,6 +79,87 @@ export const DonationSettings: GlobalConfig = {
                   type: 'checkbox',
                   label: 'Highlight as Most Popular',
                   defaultValue: false,
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'CamPay Gateway (camerpay.biz)',
+          fields: [
+            {
+              name: 'campay',
+              type: 'group',
+              admin: {
+                description:
+                  'Online MTN Mobile Money, Orange Money, and Card donations powered by CamPay (camerpay.biz). API keys and webhook secrets are stored safely in Cloudflare Worker Secrets (CAMPAY_PERMANENT_TOKEN / CAMPAY_WEBHOOK_KEY), never in the database.',
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'enabled',
+                      type: 'checkbox',
+                      label: 'Enable Online CamPay Donations',
+                      defaultValue: true,
+                      admin: { width: '50%' },
+                    },
+                    {
+                      name: 'environment',
+                      type: 'select',
+                      defaultValue: 'demo',
+                      options: [
+                        { label: 'Demo / Sandbox (demo.campay.net)', value: 'demo' },
+                        { label: 'Live / Production (www.campay.net)', value: 'live' },
+                      ],
+                      admin: { width: '50%' },
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'usdToXafRate',
+                      type: 'number',
+                      label: 'USD → XAF Exchange Rate',
+                      defaultValue: 615,
+                      min: 100,
+                      admin: {
+                        width: '50%',
+                        description:
+                          'Used to convert USD donation tiers into integer XAF amounts for CamPay mobile money checkout.',
+                      },
+                    },
+                    {
+                      name: 'minimumAmountXaf',
+                      type: 'number',
+                      label: 'Minimum Donation (XAF)',
+                      defaultValue: 500,
+                      min: 100,
+                      admin: { width: '50%' },
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'enableDirectMobilePush',
+                      type: 'checkbox',
+                      label: 'Allow Direct MTN/Orange USSD Push',
+                      defaultValue: true,
+                      admin: { width: '50%' },
+                    },
+                    {
+                      name: 'enableHostedCheckout',
+                      type: 'checkbox',
+                      label: 'Allow Hosted Checkout (Card & Mobile)',
+                      defaultValue: true,
+                      admin: { width: '50%' },
+                    },
+                  ],
                 },
               ],
             },

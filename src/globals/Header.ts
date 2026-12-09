@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { adminOrEditor, anyone } from '@/access'
+import { iconField } from '@/fields/icon'
 import { linkField } from '@/fields/link'
 import { createRevalidateGlobalHook } from '@/hooks/revalidateGlobal'
 
@@ -40,7 +41,15 @@ export const Header: GlobalConfig = {
             initCollapsed: true,
             description: 'Add child items to turn this nav item into an animated dropdown menu.',
           },
-          fields: [linkField({ appearances: false, withDescription: true })],
+          fields: [
+            iconField({
+              name: 'icon',
+              label: 'Menu Icon',
+              defaultCategory: 'charity',
+              description: 'Optional icon displayed beside this dropdown menu item.',
+            }),
+            linkField({ appearances: false, withDescription: true }),
+          ],
         },
       ],
     },
