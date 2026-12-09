@@ -41,16 +41,18 @@ const realpath = (value: string) => {
   }
 }
 
-const isCLI = process.argv.some((value) => {
+const isPayloadCLI = process.argv.some((value) => {
   const resolved = realpath(value)
-  if (!resolved) return false
-  return (
-    resolved.endsWith(path.join('payload', 'bin.js')) ||
-    resolved.endsWith(path.join('next', 'dist', 'bin', 'next'))
-  )
+  return Boolean(resolved && resolved.endsWith(path.join('payload', 'bin.js')))
 })
+const isNextCLI = process.argv.some((value) => {
+  const resolved = realpath(value)
+  return Boolean(resolved && resolved.endsWith(path.join('next', 'dist', 'bin', 'next')))
+})
+const isCLI = isPayloadCLI || isNextCLI
 const isProduction = process.env.NODE_ENV === 'production'
-const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build'
+const useRemoteBindings =
+  isProduction && (isPayloadCLI || process.env.PAYLOAD_USE_WRANGLER_PROXY === 'true')
 
 const createLog =
   (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) => {
@@ -158,7 +160,7 @@ function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
     ({ getPlatformProxy }) =>
       getPlatformProxy({
         environment: process.env.CLOUDFLARE_ENV,
-        remoteBindings: isProduction && !isNextBuild,
+        remoteBindings: useRemoteBindings,
       } satisfies GetPlatformProxyOptions),
   )
 }
