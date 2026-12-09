@@ -93,9 +93,12 @@ export const SiteFooter: React.FC<{
   const currentYear = new Date().getFullYear()
 
   return (
-    <footer className="relative mt-20 overflow-hidden bg-[#140d12] text-white pb-20 md:pb-0">
-      {/* Sculpted Organic Wave Top Transition */}
-      <div className="pointer-events-none w-full overflow-hidden leading-none bg-[#FAF8F5]">
+    <footer className="relative mt-20 text-white">
+      {/* Sculpted Organic Wave Top Transition — isolated above the dark footer so ambient blobs never tint the page background */}
+      <div
+        className="pointer-events-none relative z-10 -mb-px w-full overflow-hidden leading-none"
+        aria-hidden="true"
+      >
         <svg
           viewBox="0 0 1440 84"
           fill="none"
@@ -104,20 +107,27 @@ export const SiteFooter: React.FC<{
           preserveAspectRatio="none"
         >
           <path
+            d="M0 44C260 88 520 76 760 38C1000 0 1240 12 1440 42V84H0V44Z"
+            fill="#241720"
+            fillOpacity="0.35"
+          />
+          <path
             d="M0 32C240 84 480 84 720 42C960 0 1200 0 1440 48V84H0V32Z"
             fill="#140d12"
           />
         </svg>
       </div>
 
-      {/* Subtle Animated Ambient Background Shapes */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="animate-blob-slow absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#A20019]/25 blur-3xl" />
-        <div className="animate-blob-reverse absolute -right-20 -bottom-20 h-96 w-96 rounded-full bg-[#0E7C4B]/20 blur-3xl" />
-        <div className="bg-editorial-dots-light absolute inset-0 opacity-30" />
-      </div>
+      {/* Dark Footer Body — ambient glow shapes & dot texture are strictly clipped inside this container */}
+      <div className="relative overflow-hidden bg-[#140d12] pb-20 md:pb-0">
+        {/* Subtle Animated Ambient Background Shapes */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div className="animate-blob-slow absolute top-16 -left-24 h-80 w-80 rounded-full bg-[#A20019]/20 blur-3xl" />
+          <div className="animate-blob-reverse absolute -right-20 -bottom-20 h-96 w-96 rounded-full bg-[#0E7C4B]/20 blur-3xl" />
+          <div className="bg-editorial-dots-light absolute inset-0 opacity-30" />
+        </div>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 pt-8 pb-12 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pt-8 pb-12 sm:px-6 lg:px-8">
         {/* Elevated Overlapping CTA Strip */}
         <div className="mb-14 rounded-3xl border border-white/10 bg-gradient-to-r from-[#A20019] via-[#840014] to-[#0E7C4B] p-6 shadow-2xl sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-8">
           <div className="max-w-2xl">
@@ -292,6 +302,7 @@ export const SiteFooter: React.FC<{
               Staff CMS Login
             </Link>
           </div>
+        </div>
         </div>
       </div>
     </footer>

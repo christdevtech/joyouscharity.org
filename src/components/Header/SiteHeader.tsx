@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
@@ -106,6 +106,57 @@ export const SiteHeader: React.FC<{
   const [searchOpen, setSearchOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
+  const closeDropdownTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const navRef = useRef<HTMLElement | null>(null)
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeDropdownTimer.current) {
+      clearTimeout(closeDropdownTimer.current)
+      closeDropdownTimer.current = null
+    }
+  }, [])
+
+  const handleOpenDropdown = useCallback(
+    (label: string) => {
+      clearCloseTimer()
+      setOpenDropdown(label)
+    },
+    [clearCloseTimer],
+  )
+
+  const handleScheduleClose = useCallback(() => {
+    clearCloseTimer()
+    closeDropdownTimer.current = setTimeout(() => {
+      setOpenDropdown(null)
+    }, 280)
+  }, [clearCloseTimer])
+
+  useEffect(() => {
+    return () => clearCloseTimer()
+  }, [clearCloseTimer])
+
+  // Close dropdown on Escape or clicking outside desktop nav
+  useEffect(() => {
+    if (!openDropdown) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        clearCloseTimer()
+        setOpenDropdown(null)
+      }
+    }
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        clearCloseTimer()
+        setOpenDropdown(null)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onEscape)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onEscape)
+    }
+  }, [openDropdown, clearCloseTimer])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -219,7 +270,7 @@ export const SiteHeader: React.FC<{
             </Link>
 
             {/* Desktop Navigation */}
-            <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+            <nav ref={navRef} aria-label="Primary" className="hidden items-center gap-1 lg:flex">
               {navItems.map((item) => {
                 const isActive =
                   pathname === item.url || (item.url !== '/' && pathname?.startsWith(item.url))
@@ -231,6 +282,10 @@ export const SiteHeader: React.FC<{
                       key={item.label}
                       href={item.url}
                       target={item.newTab ? '_blank' : undefined}
+                      onMouseEnter={() => {
+                        clearCloseTimer()
+                        setOpenDropdown(null)
+                      }}
                       className={cn(
                         'rounded-full px-4 py-2 text-sm font-semibold transition',
                         isActive
@@ -247,14 +302,15 @@ export const SiteHeader: React.FC<{
                   <div
                     key={item.label}
                     className="relative"
-                    onMouseEnter={() => setOpenDropdown(item.label)}
-                    onMouseLeave={() => setOpenDropdown(null)}
+                    onMouseEnter={() => handleOpenDropdown(item.label)}
+                    onMouseLeave={handleScheduleClose}
                   >
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        clearCloseTimer()
                         setOpenDropdown((prev) => (prev === item.label ? null : item.label))
-                      }
+                      }}
                       aria-expanded={openDropdown === item.label}
                       className={cn(
                         'inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold transition',
@@ -275,36 +331,47 @@ export const SiteHeader: React.FC<{
 
                     <AnimatePresence>
                       {openDropdown === item.label && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                          transition={{ duration: 0.18 }}
-                          className="absolute top-full left-0 mt-2 w-80 overflow-hidden rounded-2xl border border-neutral-200/90 bg-white p-2 shadow-2xl shadow-black/10"
+                        /* Seamless hover bridge (pt-2.5) prevents dead-zone collapse while moving cursor into menu */
+                        <div
+                          onMouseEnter={() => handleOpenDropdown(item.label)}
+                          onMouseLeave={handleScheduleClose}
+                          className="absolute top-full left-0 z-50 pt-2.5"
                         >
-                          {item.subLinks.map((sub) => (
-                            <Link
-                              key={sub.url + sub.label}
-                              href={sub.url}
-                              target={sub.newTab ? '_blank' : undefined}
-                              className="group flex items-start gap-3 rounded-xl p-3 transition hover:bg-[#FAF8F5]"
-                            >
-                              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] text-[#A20019] transition group-hover:bg-[#A20019] group-hover:text-white">
-                                <AppIcon name={sub.icon || 'arrow-right'} size={18} />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-display text-sm font-bold text-[#18141A] group-hover:text-[#A20019]">
-                                  {sub.label}
+                          <motion.div
+                            initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                            transition={{ duration: 0.18 }}
+                            className="w-80 overflow-hidden rounded-2xl border border-neutral-200/90 bg-white p-2 shadow-2xl shadow-black/10"
+                          >
+                            {item.subLinks.map((sub) => (
+                              <Link
+                                key={sub.url + sub.label}
+                                href={sub.url}
+                                target={sub.newTab ? '_blank' : undefined}
+                                onClick={() => {
+                                  clearCloseTimer()
+                                  setOpenDropdown(null)
+                                }}
+                                className="group flex items-start gap-3 rounded-xl p-3 transition hover:bg-[#FAF8F5]"
+                              >
+                                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] text-[#A20019] transition group-hover:bg-[#A20019] group-hover:text-white">
+                                  <AppIcon name={sub.icon || 'arrow-right'} size={18} />
                                 </div>
-                                {sub.description && (
-                                  <p className="mt-0.5 text-xs leading-snug text-neutral-500">
-                                    {sub.description}
-                                  </p>
-                                )}
-                              </div>
-                            </Link>
-                          ))}
-                        </motion.div>
+                                <div className="min-w-0">
+                                  <div className="font-display text-sm font-bold text-[#18141A] group-hover:text-[#A20019]">
+                                    {sub.label}
+                                  </div>
+                                  {sub.description && (
+                                    <p className="mt-0.5 text-xs leading-snug text-neutral-500">
+                                      {sub.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </Link>
+                            ))}
+                          </motion.div>
+                        </div>
                       )}
                     </AnimatePresence>
                   </div>
