@@ -34,24 +34,35 @@ export const ClusterGallery: React.FC<ClusterGalleryProps> = ({
   const visibleItems = showMosaic ? items.slice(0, maxMosaicTiles) : items
   const overflowCount = showMosaic ? Math.max(0, items.length - maxMosaicTiles) : 0
 
-  const renderTile = (item: GalleryMediaItem, idx: number, extraClass = '', isLastOverflow = false) => (
+  const renderTile = (
+    item: GalleryMediaItem,
+    idx: number,
+    extraClass = '',
+    isLastOverflow = false,
+    fillSlot = true,
+  ) => (
     <button
       key={item.id}
       type="button"
       onClick={() => setActiveIndex(idx)}
       className={cn(
-        'group relative overflow-hidden rounded-2xl bg-neutral-900/10 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A20019]',
+        'group relative block w-full overflow-hidden rounded-2xl bg-neutral-900/10 p-0 text-left leading-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A20019]',
         extraClass,
       )}
     >
       {item.isVideo ? (
-        <div className="relative flex h-full min-h-[200px] w-full items-center justify-center bg-[#18141A]">
+        <div
+          className={cn(
+            'flex items-center justify-center bg-[#18141A]',
+            fillSlot ? 'absolute inset-0 h-full w-full' : 'relative min-h-[220px] w-full',
+          )}
+        >
           <video
             src={item.url}
             muted
             playsInline
             preload="metadata"
-            className="h-full w-full object-cover opacity-75 transition duration-500 group-hover:scale-105"
+            className="!m-0 block h-full w-full object-cover opacity-75 transition duration-500 group-hover:scale-105"
           />
           <span className="absolute inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#A20019] text-white shadow-xl transition group-hover:scale-110">
             <Play size={22} className="ml-0.5 fill-current" />
@@ -63,7 +74,10 @@ export const ClusterGallery: React.FC<ClusterGalleryProps> = ({
           src={item.url}
           alt={item.alt}
           loading="lazy"
-          className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-105"
+          className={cn(
+            '!m-0 block object-cover transition duration-500 ease-out group-hover:scale-105',
+            fillSlot ? 'absolute inset-0 h-full w-full' : 'h-auto w-full',
+          )}
         />
       )}
 
@@ -91,10 +105,10 @@ export const ClusterGallery: React.FC<ClusterGalleryProps> = ({
   )
 
   return (
-    <div className={cn('my-8', className)}>
+    <div className={cn('not-prose my-8', className)}>
       {title && (
         <div className="mb-3.5 flex items-center justify-between gap-3">
-          <h3 className="font-display text-lg font-bold text-[#18141A]">{title}</h3>
+          <h3 className="m-0 font-display text-lg font-bold text-[#18141A]">{title}</h3>
           <span className="rounded-full bg-[#FDF2F4] px-3 py-1 text-xs font-bold text-[#A20019]">
             {items.length} {items.length === 1 ? 'Photo' : 'Photos'} · Click to Zoom
           </span>
@@ -103,12 +117,12 @@ export const ClusterGallery: React.FC<ClusterGalleryProps> = ({
 
       {items.length === 1 ? (
         <div className="aspect-[16/10] w-full">
-          {renderTile(items[0], 0, 'h-full w-full')}
+          {renderTile(items[0], 0, 'h-full w-full', false, true)}
         </div>
       ) : showMosaic ? (
         <div
           className={cn(
-            'grid gap-3',
+            'grid gap-3 sm:h-[440px]',
             visibleItems.length === 3 && 'grid-cols-1 sm:grid-cols-3 sm:grid-rows-2',
             visibleItems.length === 4 && 'grid-cols-2 sm:grid-cols-4 sm:grid-rows-2',
             visibleItems.length >= 5 && 'grid-cols-2 sm:grid-cols-4 sm:grid-rows-2',
@@ -120,26 +134,26 @@ export const ClusterGallery: React.FC<ClusterGalleryProps> = ({
             const spanClass =
               visibleItems.length === 3
                 ? isHero
-                  ? 'aspect-[4/3] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:min-h-[380px]'
-                  : 'aspect-[4/3] sm:aspect-auto sm:min-h-[184px]'
+                  ? 'aspect-[4/3] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:h-full'
+                  : 'aspect-[4/3] sm:aspect-auto sm:h-full'
                 : visibleItems.length === 4
                   ? isHero
-                    ? 'col-span-2 aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:min-h-[380px]'
+                    ? 'col-span-2 aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:h-full'
                     : idx === 1
-                      ? 'col-span-2 aspect-[16/9] sm:col-span-2 sm:aspect-auto sm:min-h-[184px]'
-                      : 'aspect-square sm:aspect-auto sm:min-h-[184px]'
+                      ? 'col-span-2 aspect-[16/9] sm:col-span-2 sm:aspect-auto sm:h-full'
+                      : 'aspect-square sm:aspect-auto sm:h-full'
                   : isHero
-                    ? 'col-span-2 aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:min-h-[390px]'
-                    : 'aspect-square sm:aspect-auto sm:min-h-[188px]'
+                    ? 'col-span-2 aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:h-full'
+                    : 'aspect-square sm:aspect-auto sm:h-full'
 
-            return renderTile(item, idx, spanClass, isLastOverflow)
+            return renderTile(item, idx, spanClass, isLastOverflow, true)
           })}
         </div>
       ) : layout === 'masonry' ? (
         <div className="columns-1 gap-3 space-y-3 sm:columns-2 lg:columns-3">
           {items.map((item, idx) => (
             <div key={item.id} className="break-inside-avoid">
-              {renderTile(item, idx, 'w-full')}
+              {renderTile(item, idx, 'w-full', false, false)}
             </div>
           ))}
         </div>
@@ -150,7 +164,7 @@ export const ClusterGallery: React.FC<ClusterGalleryProps> = ({
             layout === 'grid-2' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
           )}
         >
-          {items.map((item, idx) => renderTile(item, idx, 'aspect-[4/3] w-full'))}
+          {items.map((item, idx) => renderTile(item, idx, 'aspect-[4/3] w-full', false, true))}
         </div>
       )}
 

@@ -91,7 +91,7 @@ export default async function GalleryPage({
             No media items uploaded in this category yet.
           </div>
         ) : (
-          <ClusterGallery items={items} layout="masonry" />
+          <ClusterGallery items={items} layout="grid-3" />
         )}
       </section>
     </div>

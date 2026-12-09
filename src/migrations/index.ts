@@ -1,5 +1,6 @@
 import * as migration_20260918_151419_initial from './20260918_151419_initial';
 import * as migration_20261209_001959_phase2_full_schema from './20261209_001959_phase2_full_schema';
+import * as migration_20261209_110745_hero_slideshow from './20261209_110745_hero_slideshow';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20261209_001959_phase2_full_schema.up,
     down: migration_20261209_001959_phase2_full_schema.down,
-    name: '20261209_001959_phase2_full_schema'
+    name: '20261209_001959_phase2_full_schema',
+  },
+  {
+    up: migration_20261209_110745_hero_slideshow.up,
+    down: migration_20261209_110745_hero_slideshow.down,
+    name: '20261209_110745_hero_slideshow'
   },
 ];

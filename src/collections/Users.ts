@@ -21,6 +21,22 @@ export const Users: CollectionConfig = {
     maxLoginAttempts: 5,
     lockTime: 600_000, // 10 minutes
   },
+  hooks: {
+    beforeValidate: [
+      async ({ data, operation, req }) => {
+        if (operation !== 'create' || !data) return data
+        // Guarantee the very first registered user receives full Admin privileges
+        const existing = await req.payload.count({
+          collection: 'users',
+          req,
+        })
+        if (existing.totalDocs === 0) {
+          data.roles = ['admin']
+        }
+        return data
+      },
+    ],
+  },
   fields: [
     {
       name: 'name',

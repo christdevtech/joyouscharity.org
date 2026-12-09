@@ -3,7 +3,7 @@ import { richPostLexical } from '@/fields/defaultLexical'
 import { iconField } from '@/fields/icon'
 import { linkField } from '@/fields/link'
 
-/** 1. Elevated Hero Block with animated shape backdrop presets & dual CTAs */
+/** 1. Elevated Hero Block with single-view presets OR multi-slide animated slideshow */
 export const HeroBlock: Block = {
   slug: 'hero',
   labels: { singular: 'Hero Section', plural: 'Hero Sections' },
@@ -14,29 +14,142 @@ export const HeroBlock: Block = {
       defaultValue: 'mission',
       required: true,
       options: [
-        { label: 'Mission Hero (Full Animated Shapes + Photo Collage + Dual CTAs)', value: 'mission' },
+        { label: 'Mission Slideshow (Multi-Slide Animated Carousel)', value: 'slideshow' },
+        { label: 'Mission Hero (Single View + Animated Shapes + Photo Collage)', value: 'mission' },
         { label: 'Editorial Page Banner (Clean Header for Inner Pages)', value: 'banner' },
         { label: 'Split Spotlight (Text Left + Media Right)', value: 'split' },
       ],
     },
     {
+      name: 'autoplaySeconds',
+      type: 'number',
+      label: 'Autoplay Interval (Seconds)',
+      defaultValue: 6,
+      min: 0,
+      max: 20,
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant === 'slideshow',
+        description: 'Seconds before advancing to the next slide automatically (set to 0 for manual navigation only).',
+      },
+    },
+    {
+      name: 'slides',
+      type: 'array',
+      label: 'Hero Slides',
+      minRows: 1,
+      maxRows: 8,
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant === 'slideshow',
+        initCollapsed: true,
+        description:
+          'Add 2–6 slides to showcase Joyous Charity’s mission, active fundraising drives, and field impact.',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'tabLabel',
+              type: 'text',
+              label: 'Slide Tab Label',
+              admin: {
+                width: '40%',
+                placeholder: 'e.g. Back to School',
+                description: 'Short label shown on the interactive slide switcher.',
+              },
+            },
+            {
+              name: 'eyebrow',
+              type: 'text',
+              admin: {
+                width: '60%',
+                placeholder: "e.g. Yearly Fundraising · $10,000 Goal",
+              },
+            },
+          ],
+        },
+        {
+          name: 'headline',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'subheadline',
+          type: 'textarea',
+        },
+        {
+          name: 'backgroundTheme',
+          type: 'select',
+          defaultValue: 'merlot-aurora',
+          options: [
+            { label: 'Merlot Aurora (Animated Shapes)', value: 'merlot-aurora' },
+            { label: 'Emerald Waves (Animated Shapes)', value: 'emerald-waves' },
+            { label: 'Warm Ivory Mesh (Animated Shapes)', value: 'warm-mesh' },
+            { label: 'Geometric Rings (Dark Editorial)', value: 'geometric-rings' },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'heroMedia',
+              type: 'upload',
+              relationTo: 'media',
+              admin: { width: '50%' },
+            },
+            {
+              name: 'secondaryMedia',
+              type: 'upload',
+              relationTo: 'media',
+              admin: {
+                width: '50%',
+                description: 'Optional overlapping accent photo for this slide.',
+              },
+            },
+          ],
+        },
+        {
+          name: 'ctas',
+          type: 'array',
+          label: 'Slide Action Buttons',
+          maxRows: 2,
+          admin: { initCollapsed: true },
+          fields: [
+            iconField({ name: 'icon', label: 'Button Icon', defaultCategory: 'charity' }),
+            linkField({ appearances: true }),
+          ],
+        },
+      ],
+    },
+    {
       name: 'eyebrow',
       type: 'text',
-      admin: { placeholder: "e.g. Let's Smile Together · Cameroon NGO" },
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant !== 'slideshow',
+        placeholder: "e.g. Let's Smile Together · Cameroon NGO",
+      },
     },
     {
       name: 'headline',
       type: 'text',
-      required: true,
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant !== 'slideshow',
+      },
     },
     {
       name: 'subheadline',
       type: 'textarea',
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant !== 'slideshow',
+      },
     },
     {
       name: 'backgroundTheme',
       type: 'select',
       defaultValue: 'merlot-aurora',
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant !== 'slideshow',
+      },
       options: [
         { label: 'Merlot Aurora (Animated Shapes)', value: 'merlot-aurora' },
         { label: 'Emerald Waves (Animated Shapes)', value: 'emerald-waves' },
@@ -48,19 +161,28 @@ export const HeroBlock: Block = {
       name: 'heroMedia',
       type: 'upload',
       relationTo: 'media',
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant !== 'slideshow',
+      },
     },
     {
       name: 'secondaryMedia',
       type: 'upload',
       relationTo: 'media',
-      admin: { description: 'Optional second photo for overlapping collage cards on Mission Hero.' },
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant !== 'slideshow',
+        description: 'Optional second photo for overlapping collage cards on Mission Hero.',
+      },
     },
     {
       name: 'ctas',
       type: 'array',
       label: 'Action Buttons',
       maxRows: 2,
-      admin: { initCollapsed: true },
+      admin: {
+        condition: (_, siblingData) => siblingData?.variant !== 'slideshow',
+        initCollapsed: true,
+      },
       fields: [
         iconField({ name: 'icon', label: 'Button Icon', defaultCategory: 'charity' }),
         linkField({ appearances: true }),

@@ -6,6 +6,7 @@ import { AnimatedShapeBackdrop, type BackdropTheme } from '@/components/motion/A
 import { AnimatedCounter, Reveal } from '@/components/motion/Reveal'
 import { ClusterGallery } from '@/components/Gallery/ClusterGallery'
 import type { GalleryMediaItem } from '@/components/Gallery/LightboxModal'
+import { HeroSlideshow, type HeroSlideItem } from '@/components/Hero/HeroSlideshow'
 import { CampaignCard } from '@/components/Fundraising/CampaignCard'
 import { CamerPayDonateWidget } from '@/components/Donations/CamerPayDonateWidget'
 import { ManualDonationChannels } from '@/components/Donations/ManualDonationChannels'
@@ -54,8 +55,38 @@ export const RenderBlocks: React.FC<{ blocks?: LayoutBlock[] | null }> = async (
           const key = block.id || `${block.blockType}-${idx}`
 
           switch (block.blockType) {
-            // 1. HERO SECTION
+            // 1. HERO SECTION (Multi-Slide Carousel OR Single View)
             case 'hero': {
+              if (block.variant === 'slideshow' && Array.isArray(block.slides) && block.slides.length > 0) {
+                const slides: HeroSlideItem[] = block.slides.map((s, sIdx) => ({
+                  id: s.id || `slide-${sIdx}`,
+                  tabLabel: s.tabLabel,
+                  eyebrow: s.eyebrow,
+                  headline: s.headline,
+                  subheadline: s.subheadline,
+                  backgroundTheme: (s.backgroundTheme as BackdropTheme) || 'merlot-aurora',
+                  heroImage: getMediaUrl(s.heroMedia),
+                  secondaryImage: getMediaUrl(s.secondaryMedia),
+                  ctas: (s.ctas || []).map((cta, cIdx) => ({
+                    id: cta.id || `cta-${cIdx}`,
+                    icon: cta.icon,
+                    label: cta.link?.label || 'Learn More',
+                    url: cta.link?.url || '/donate',
+                    appearance: cta.link?.appearance,
+                    newTab: cta.link?.newTab,
+                  })),
+                }))
+
+                return (
+                  <HeroSlideshow
+                    key={key}
+                    slides={slides}
+                    autoplaySeconds={typeof block.autoplaySeconds === 'number' ? block.autoplaySeconds : 6}
+                    highlightStats={block.highlightStats || undefined}
+                  />
+                )
+              }
+
               const theme = (block.backgroundTheme as BackdropTheme) || 'merlot-aurora'
               const isDark = theme !== 'warm-mesh'
               const heroMedia = getMediaUrl(block.heroMedia)

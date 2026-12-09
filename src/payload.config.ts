@@ -121,6 +121,10 @@ export default buildConfig({
     Users,
   ],
   globals: [SiteSettings, DonationSettings, Header, Footer],
+  auth: {
+    // Cloudflare Workers Web Crypto API enforces a maximum of 100,000 PBKDF2 iterations
+    passwordHashIterations: 100000,
+  },
   editor: lexicalEditor(),
   email: cloudflareEmailAdapter({
     binding: cloudflare.env.EMAIL,

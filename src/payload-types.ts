@@ -181,9 +181,52 @@ export interface Page {
    */
   layout: (
     | {
-        variant: 'mission' | 'banner' | 'split';
+        variant: 'slideshow' | 'mission' | 'banner' | 'split';
+        /**
+         * Seconds before advancing to the next slide automatically (set to 0 for manual navigation only).
+         */
+        autoplaySeconds?: number | null;
+        /**
+         * Add 2–6 slides to showcase Joyous Charity’s mission, active fundraising drives, and field impact.
+         */
+        slides?:
+          | {
+              /**
+               * Short label shown on the interactive slide switcher.
+               */
+              tabLabel?: string | null;
+              eyebrow?: string | null;
+              headline: string;
+              subheadline?: string | null;
+              backgroundTheme?: ('merlot-aurora' | 'emerald-waves' | 'warm-mesh' | 'geometric-rings') | null;
+              heroMedia?: (number | null) | Media;
+              /**
+               * Optional overlapping accent photo for this slide.
+               */
+              secondaryMedia?: (number | null) | Media;
+              ctas?:
+                | {
+                    /**
+                     * Pick an icon visually from the Charity, General Web, or Social Media sets.
+                     */
+                    icon?: string | null;
+                    link: {
+                      label: string;
+                      /**
+                       * Use relative paths (/about, /programs) for internal pages.
+                       */
+                      url: string;
+                      newTab?: boolean | null;
+                      appearance?: ('primary' | 'secondary' | 'outline' | 'ghost') | null;
+                    };
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
         eyebrow?: string | null;
-        headline: string;
+        headline?: string | null;
         subheadline?: string | null;
         backgroundTheme?: ('merlot-aurora' | 'emerald-waves' | 'warm-mesh' | 'geometric-rings') | null;
         heroMedia?: (number | null) | Media;
@@ -1479,6 +1522,33 @@ export interface PagesSelect<T extends boolean = true> {
           | T
           | {
               variant?: T;
+              autoplaySeconds?: T;
+              slides?:
+                | T
+                | {
+                    tabLabel?: T;
+                    eyebrow?: T;
+                    headline?: T;
+                    subheadline?: T;
+                    backgroundTheme?: T;
+                    heroMedia?: T;
+                    secondaryMedia?: T;
+                    ctas?:
+                      | T
+                      | {
+                          icon?: T;
+                          link?:
+                            | T
+                            | {
+                                label?: T;
+                                url?: T;
+                                newTab?: T;
+                                appearance?: T;
+                              };
+                          id?: T;
+                        };
+                    id?: T;
+                  };
               eyebrow?: T;
               headline?: T;
               subheadline?: T;

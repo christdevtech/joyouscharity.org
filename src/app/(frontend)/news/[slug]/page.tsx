@@ -107,9 +107,9 @@ export default async function NewsDetailPage({
 
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
         {hero && (
-          <div className="-mt-16 mb-8 overflow-hidden rounded-3xl border-4 border-white bg-white shadow-2xl">
+          <div className="mb-8 overflow-hidden rounded-3xl border border-neutral-200/80 bg-white shadow-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hero.url} alt={hero.alt} className="max-h-[520px] w-full object-cover" />
+            <img src={hero.url} alt={hero.alt} className="block max-h-[540px] w-full object-cover" />
           </div>
         )}
 
