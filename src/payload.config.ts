@@ -28,7 +28,6 @@ import { Footer } from './globals/Footer'
 import { Header } from './globals/Header'
 import { SiteSettings } from './globals/SiteSettings'
 
-import { migrations } from './migrations'
 import { buildPlugins } from './plugins'
 import { cloudflareEmailAdapter } from './utilities/cloudflareEmailAdapter'
 
@@ -132,7 +131,6 @@ export default buildConfig({
   },
   db: sqliteD1Adapter({
     binding: cloudflare.env.D1,
-    prodMigrations: migrations,
   }),
   logger: isProduction ? cloudflareLogger : undefined,
   plugins: buildPlugins({

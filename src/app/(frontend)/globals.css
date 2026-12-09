@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme inline {
+  --color-merlot-50: #fdf2f4;
+  --color-merlot-100: #fce4e8;
+  --color-merlot-200: #f9cbd4;
+  --color-merlot-500: #c8102e;
+  --color-merlot-600: #a20019;
+  --color-merlot-700: #7a0013;
+  --color-merlot-800: #5c000e;
+  --color-merlot-950: #2e0007;
+
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-500: #16a34a;
+  --color-emerald-600: #0e7c4b;
+  --color-emerald-700: #0a5e39;
+
+  --color-gold-400: #f0b940;
+  --color-gold-500: #d99b26;
+  --color-gold-600: #b87e14;
+
+  --color-ivory: #faf8f5;
+  --color-ivory-deep: #f2ede6;
+  --color-ink: #18141a;
+  --color-ink-muted: #524b57;
+
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Smooth GPU-composited ambient shape animations */
+@keyframes blob-drift-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(28px, -22px, 0) scale(1.07) rotate(6deg);
+  }
+  66% {
+    transform: translate3d(-20px, 18px, 0) scale(0.95) rotate(-5deg);
+  }
+}
+
+@keyframes blob-drift-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-32px, -24px, 0) scale(1.08) rotate(-8deg);
+  }
+}
+
+@keyframes ring-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.animate-blob-slow {
+  animation: blob-drift-slow 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-blob-reverse {
+  animation: blob-drift-reverse 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ring-slow {
+  animation: ring-spin-slow 48s linear infinite;
+  will-change: transform;
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.btn-shimmer:hover::after {
+  animation: shimmer-sweep 0.85s ease forwards;
+}
+
+/* Subtle organic dot texture for editorial sections */
+.bg-editorial-dots {
+  background-image: radial-gradient(rgba(162, 0, 25, 0.11) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.bg-editorial-dots-light {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+/* Respect accessibility reduced-motion preference globally */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-blob-slow,
+  .animate-blob-reverse,
+  .animate-ring-slow,
+  .btn-shimmer:hover::after {
+    animation: none !important;
+  }
+}
