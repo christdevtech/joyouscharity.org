@@ -28,6 +28,7 @@ export interface BrandedEmailOptions {
   }
   outroNote?: string
   siteUrl?: string
+  logoUrl?: string
 }
 
 export interface RenderedEmail {
@@ -83,6 +84,7 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
     /\/$/,
     '',
   )
+  const logoUrl = opts.logoUrl || `${siteUrl}/images/joyous-charity-logo.png`
 
   const fieldsHtml =
     opts.fields && opts.fields.length > 0
@@ -144,14 +146,23 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(24,20,26,0.08);border:1px solid ${BRAND.border};">
           <!-- Brand Header -->
           <tr>
-            <td style="background:linear-gradient(135deg,${BRAND.merlot} 0%,${BRAND.merlotDark} 100%);padding:28px 32px;text-align:left;">
-              <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#FDE68A;margin-bottom:6px;">
-                ${escapeHtml(BRAND.slogan)}
-              </div>
-              <div style="font-size:22px;font-weight:800;color:#FFFFFF;letter-spacing:-0.01em;">
-                ${escapeHtml(BRAND.orgName)}
-              </div>
-              <div style="margin-top:10px;height:3px;width:56px;background:${BRAND.green};border-radius:999px;"></div>
+            <td style="background:linear-gradient(135deg,${BRAND.merlot} 0%,${BRAND.merlotDark} 100%);padding:26px 32px;text-align:left;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="64" valign="middle" style="padding-right:16px;">
+                    <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(BRAND.orgName)}" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:50%;border:2px solid rgba(253,230,138,0.55);background:#FFFFFF;" />
+                  </td>
+                  <td valign="middle">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#FDE68A;margin-bottom:4px;">
+                      ${escapeHtml(BRAND.slogan)}
+                    </div>
+                    <div style="font-size:21px;font-weight:800;color:#FFFFFF;letter-spacing:-0.01em;line-height:1.2;">
+                      ${escapeHtml(BRAND.orgName)}
+                    </div>
+                    <div style="margin-top:8px;height:3px;width:52px;background:${BRAND.green};border-radius:999px;"></div>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 

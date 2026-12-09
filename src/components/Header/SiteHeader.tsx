@@ -7,8 +7,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown, Menu, Search, X } from 'lucide-react'
 import type { Header as HeaderType, SiteSetting } from '@/payload-types'
 import { AppIcon } from '@/components/Icons/AppIcon'
+import { BrandMark } from '@/components/Brand/BrandMark'
 import { SearchModal } from '@/components/Search/SearchModal'
-import { cn, getMediaUrl } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 interface NavSubLink {
   label: string
@@ -193,7 +194,6 @@ export const SiteHeader: React.FC<{
         }))
       : DEFAULT_NAV
 
-  const logoMedia = getMediaUrl(siteSettings?.logo)
   const orgName = siteSettings?.shortName || 'Joyous Charity'
   const slogan = siteSettings?.slogan || "Let's Smile Together"
   const whatsapp = (siteSettings?.whatsappNumber || '237674928982').replace(/\D/g, '')
@@ -247,18 +247,12 @@ export const SiteHeader: React.FC<{
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             {/* Brand Emblem */}
             <Link href="/" className="group flex items-center gap-3">
-              {logoMedia ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoMedia.url}
-                  alt={logoMedia.alt}
-                  className="h-11 w-11 rounded-full object-cover shadow-sm ring-2 ring-[#A20019]/15 transition group-hover:scale-105"
-                />
-              ) : (
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#A20019] to-[#7A0013] text-white shadow-md ring-2 ring-[#F0B940]/40 transition group-hover:scale-105">
-                  <AppIcon name="hand-heart" size={22} />
-                </div>
-              )}
+              <BrandMark
+                media={siteSettings?.logo}
+                alt={orgName}
+                size={46}
+                className="h-11 w-11 shrink-0 shadow-sm ring-2 ring-[#A20019]/15 transition group-hover:scale-105"
+              />
               <div className="leading-tight">
                 <div className="font-display text-lg font-extrabold tracking-tight text-[#18141A] transition group-hover:text-[#A20019]">
                   {orgName}

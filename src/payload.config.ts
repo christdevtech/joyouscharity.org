@@ -86,6 +86,13 @@ export default buildConfig({
     },
     meta: {
       titleSuffix: ' — Joyous Charity CMS',
+      icons: [
+        {
+          rel: 'icon',
+          type: 'image/png',
+          url: '/images/joyous-charity-logo.png',
+        },
+      ],
     },
     components: {
       graphics: {

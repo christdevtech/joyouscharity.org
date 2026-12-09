@@ -2,7 +2,7 @@ import React from 'react'
 import Link from 'next/link'
 import type { Footer as FooterType, SiteSetting } from '@/payload-types'
 import { AppIcon } from '@/components/Icons/AppIcon'
-import { getMediaUrl } from '@/lib/utils'
+import { BrandMark } from '@/components/Brand/BrandMark'
 
 const PLATFORM_TO_ICON: Record<string, string> = {
   facebook: 'social-facebook',
@@ -68,7 +68,6 @@ export const SiteFooter: React.FC<{
   const whatsapp = (siteSettings?.whatsappNumber || '237674928982').replace(/\D/g, '')
   const address = siteSettings?.address || 'Untarred Malingo Street, Molyko-Buea, Cameroon'
   const mapsUrl = siteSettings?.googleMapsUrl || 'https://maps.google.com/?q=4.154889,9.286583'
-  const logoMedia = getMediaUrl(siteSettings?.logoDark || siteSettings?.logo)
 
   const socials =
     siteSettings?.socialLinks && siteSettings.socialLinks.length > 0
@@ -166,18 +165,12 @@ export const SiteFooter: React.FC<{
           {/* Brand Column */}
           <div className="lg:col-span-4">
             <div className="flex items-center gap-3">
-              {logoMedia ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoMedia.url}
-                  alt={logoMedia.alt}
-                  className="h-12 w-12 rounded-full object-cover ring-2 ring-[#F0B940]/40"
-                />
-              ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#A20019] text-white ring-2 ring-[#F0B940]/40">
-                  <AppIcon name="hand-heart" size={24} />
-                </div>
-              )}
+              <BrandMark
+                media={siteSettings?.logoDark || siteSettings?.logo}
+                alt={orgName}
+                size={52}
+                className="h-13 w-13 shrink-0 ring-2 ring-[#F0B940]/40"
+              />
               <div>
                 <div className="font-display text-lg font-extrabold text-white">{orgName}</div>
                 <div className="text-xs font-semibold text-[#86EFAC]">{motto}</div>

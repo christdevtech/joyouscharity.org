@@ -1161,10 +1161,6 @@ async function main() {
 
   // 8. Seed Globals (SiteSettings, DonationSettings, Header, Footer)
   console.log('\n[8/9] Configuring SiteSettings, DonationSettings, Header & Footer Globals...')
-  const logoAttachment = [...wpAttachments.values()].find((a) => /logo-1|logo\.(png|jpg|webp)/i.test(a.url))
-  const logoId = logoAttachment
-    ? await uploadRemoteMedia(payload, logoAttachment.url, 'Joyous Charity Organization Logo')
-    : null
 
   await payload.updateGlobal({
     slug: 'site-settings',
@@ -1175,7 +1171,6 @@ async function main() {
       motto: 'Love – Transformation – Greatness',
       registrationNumber: 'N°442/G. 37/C84/VOL I/SAAJP',
       foundedYear: 2018,
-      ...(logoId ? { logo: logoId, logoDark: logoId } : {}),
       email: 'info@joyouscharity.org',
       primaryPhone: '+(237) 674 928 982',
       secondaryPhone: '+(237) 652 001 944',

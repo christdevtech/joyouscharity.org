@@ -87,13 +87,21 @@ export const SiteSettings: GlobalConfig = {
                   name: 'logo',
                   type: 'upload',
                   relationTo: 'media',
-                  admin: { width: '50%', description: 'Main logo for light backgrounds.' },
+                  admin: {
+                    width: '50%',
+                    description:
+                      'Optional override — leave empty to use the official Joyous Charity default logo, or upload a new logo to replace it across the website and Admin panel.',
+                  },
                 },
                 {
                   name: 'logoDark',
                   type: 'upload',
                   relationTo: 'media',
-                  admin: { width: '50%', description: 'Optional alternate logo for dark surfaces/footer.' },
+                  admin: {
+                    width: '50%',
+                    description:
+                      'Optional dark-background/footer override (defaults to the main logo or official Joyous Charity logo).',
+                  },
                 },
               ],
             },
