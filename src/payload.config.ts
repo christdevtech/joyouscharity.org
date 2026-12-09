@@ -49,10 +49,11 @@ const isNextCLI = process.argv.some((value) => {
   const resolved = realpath(value)
   return Boolean(resolved && resolved.endsWith(path.join('next', 'dist', 'bin', 'next')))
 })
-const isCLI = isPayloadCLI || isNextCLI
+const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build'
+const isCLI = isPayloadCLI || isNextCLI || isNextBuild
 const isProduction = process.env.NODE_ENV === 'production'
 const useRemoteBindings =
-  isProduction && (isPayloadCLI || process.env.PAYLOAD_USE_WRANGLER_PROXY === 'true')
+  isProduction && !isNextBuild && (isPayloadCLI || process.env.PAYLOAD_USE_WRANGLER_PROXY === 'true')
 
 const createLog =
   (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) => {
