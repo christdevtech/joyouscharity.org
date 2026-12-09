@@ -2,11 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { resolveLegacyRedirect } from '@/lib/redirects/legacyRedirects'
 
 /**
- * Next.js 16 Edge Proxy — Layer 2 Permanent 301 Redirects.
+ * Edge Middleware — Layer 2 Permanent 301 Redirects.
  * Catches all 126+ legacy WordPress paths, emoji slugs, /disabilitiy/ typo,
  * and ?jet_download=<hash> PDF links before hitting page rendering.
+ *
+ * Kept as Edge `middleware.ts` for full `@opennextjs/cloudflare` compatibility.
  */
-export function proxy(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
 
   // Skip Next.js internals, Payload Admin, and API endpoints

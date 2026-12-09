@@ -71,10 +71,11 @@ const cloudflareLogger = {
   silent: () => {},
 } as any // Use PayloadLogger type when exported
 
-const cloudflare =
-  isCLI || !isProduction
-    ? await getCloudflareContextFromWrangler()
-    : await getCloudflareContext({ async: true })
+const useWranglerProxy = isCLI || !isProduction || process.env.PAYLOAD_USE_WRANGLER_PROXY === 'true'
+
+const cloudflare = useWranglerProxy
+  ? await getCloudflareContextFromWrangler()
+  : await getCloudflareContext({ async: true })
 
 export default buildConfig({
   admin: {

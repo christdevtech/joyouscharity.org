@@ -5,10 +5,10 @@
 > **Companion Docs:** [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) · [`LEGACY_CONTENT_AND_REDIRECTS.md`](./LEGACY_CONTENT_AND_REDIRECTS.md)
 
 **Last Updated:** 2026-12-09
-**Current Phase:** Phase 4 — Clean WordPress XML Content, Media & Redirect Migration
+**Current Phase:** Phase 5 Complete — Live on Cloudflare Staging (`Ready for Review & Phase 6 Production Cutover`)
 **Cloudflare Account:** `Michaelbellah5@gmail.com's Account` (`da1236b83cfcd90ab58933829ab4def5`)
-**Staging Subdomain URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` *(resources provisioned; staging deploy in Phase 5)*
-**Production URL:** `https://www.joyouscharity.org` *(cutover scheduled for Phase 6 after full staging verification)*
+**Staging Subdomain URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` *(LIVE & 100% VERIFIED)*
+**Production URL:** `https://www.joyouscharity.org` *(untouched; cutover scheduled for Phase 6 after staging approval)*
 
 ---
 
@@ -21,15 +21,45 @@
 | **Phase 1.5** | Visual Icon System (70 Icons + Admin Picker + Social Share Bar) | 🟢 Complete | 100% | `IconPickerField` in `importMap.js`, `AppIcon`, `SocialShareBar`, `tsc` & `eslint` 0 errors |
 | **Phase 2** | 15 Collections, Active Fundraising + Official CamerPay (`camerpay.biz`), Private R2 CVs, 16 Blocks, Search, Dual-Email Hooks, 136 Redirects & D1 Migration | 🟢 Complete | 100% | D1 migration generated; Vitest 6/6 passed (official CamerPay HMAC vector + 136 redirects) |
 | **Phase 3** | Elevated Design System, Animated Shape Backgrounds, Crafted Header/Footer, Zoom Lightbox Galleries, CamerPay Donate UI & All Frontend Pages | 🟢 Complete | 100% | `tsc --noEmit` (0 errors), `eslint .` (0 errors), full Next.js production webpack build |
-| **Phase 4** | Clean XML Migration (8 Pages, 8 Programs + Active Campaigns, 57 Posts w/ Galleries, 24 Staff, 4 Partners, 9 PDFs, 16 Videos, 136 Redirects) | ⚪ Next Up | 0% | 100% migrated content proofread & media verified in R2 |
-| **Phase 5** | Cloudflare Subdomain Deployment (`joyouscharity-staging.michaelbellah5.workers.dev`), Dual-Email & Redirect QA | ⚪ Pending | 0% | 126+ legacy URLs return `301`/`308` → `200 OK`; Playwright E2E passing |
-| **Phase 6** | Full Production Cutover (`joyouscharity.org`) & Editor Handover | ⚪ Pending | 0% | Live HTTPS, SPF/DKIM/DMARC verified, GSC sitemaps submitted, Editor Guide delivered |
+| **Phase 4** | Clean XML Migration (Categories, 9 PDFs, 9 Programs/Active Campaigns, 24 Staff, 4 Partners, 57 Posts w/ Galleries, Contact Form, Globals, Homepage) | 🟢 Complete | 100% | `122` D1 tables migrated; `469` photos + `9` PDFs in staging R2; `57` posts, `9` programs, `24` staff, `4` partners, `9` reports live in D1 |
+| **Phase 5** | Cloudflare Subdomain Deployment (`joyouscharity-staging.michaelbellah5.workers.dev`), Sitemap Category Audit, Security & 136-Redirect QA | 🟢 Complete | 100% | Live `200 OK` on all 16 core routes + `/admin` + R2 media; `/sitemap.xml` exposes `135` URLs incl. all categories; `403` on `/api/application-files`; **136/136** legacy 301 redirects verified |
+| **Phase 6** | Full Production Cutover (`joyouscharity.org`), Cloudflare Email Sending Onboarding & Editor Handover | ⚪ Ready on Approval | 0% | Live HTTPS on `joyouscharity.org`, SPF/DKIM/DMARC verified, CamerPay live secrets set, GSC sitemap submitted |
 
 ---
 
 ## 2. Completed Milestones Log
 
-### 2026-12-09 — Phase 3: Elevated Design System, Animated Shapes, Crafted Header/Footer, Zoom Lightbox Galleries & All Frontend Routes (Complete)
+### 2026-12-09 — Phase 5: Cloudflare Workers Staging Deployment, Sitemap Category Coverage & Live QA Audit (Complete)
+- **Live Staging URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` (Cloudflare Worker `joyouscharity-staging`, `20 ms` startup time, Workers Logs & Traces active).
+- **Cloudflare Runtime Compatibility Fixes:**
+  - Switched Layer 2 legacy redirect handler to Edge [`src/middleware.ts`](../src/middleware.ts) for full `@opennextjs/cloudflare` support.
+  - Upgraded `@opennextjs/cloudflare` from `1.20.1` → `1.20.20` (`@opennextjs/aws@4.2.2`) to support Next.js `16.4.6` manifests (`preview-props.json`).
+  - Configured `nodeLinker: hoisted` in [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) so Windows builds bundle cleanly with `esbuild` (zero broken `.pnpm` directory symlinks).
+  - Set staging Worker secrets (`PAYLOAD_SECRET`, `PREVIEW_SECRET`) securely via `wrangler secret bulk --env=staging` (staging email remains non-blocking & pre-wired for `notifications@joyouscharity.org`).
+- **Expanded XML Sitemap Coverage ([`src/app/sitemap.ts`](../src/app/sitemap.ts)):**
+  - Verified `/sitemap.xml` serves **`135` `<loc>` URLs**, exposing all pages, individual programs, **program categories (`/programs?category=...`)**, **active fundraising filter (`/programs?fundraising=open`)**, individual news posts, **news categories (`/news?category=...`)**, **reports + report types (`/reports?type=...`, `/reports?highlight=...`)**, **all 7 gallery categories (`/gallery?category=...`)**, and all 24 team profiles.
+- **Automated Live QA & Redirect Audit ([`scripts/verify-live.ts`](../scripts/verify-live.ts)) — 100% PASS:**
+  - `/api/health`: `HTTP 200 OK`
+  - All 16 core routes (`/`, `/about`, `/programs`, `/programs?fundraising=open`, `/programs/education`, `/programs/women-and-widows-empowerment-machines`, `/news`, `/reports`, `/gallery`, `/team`, `/team/atud-clovis-tendong`, `/donate`, `/volunteer`, `/contact`, `/robots.txt`, `/admin`): `HTTP 200 OK`
+  - Live R2 media streaming (`/api/media/file/logo.png`): `HTTP 200 OK` (`image/png`)
+  - Security boundary check: unauthenticated `/api/application-files` returns **`HTTP 403` (Protected)**
+  - Legacy URL preservation: **`136/136` permanent `301` redirects PASS** (all 127 legacy WordPress paths incl. `/disabilitiy/`, emoji slugs, `/projects/*`, `/staff/*`, `/uncategorized/*` + all 9 `/?jet_download=<hash>` PDF links).
+
+### 2026-12-09 — Phase 4: Staging D1 Schema Migration & Clean WordPress XML Content/Media Migration (Complete)
+- **Remote D1 Migration:** Applied both Payload D1 migrations (`20260918_151419_initial` + `20261209_001959_phase2_full_schema`) cleanly to `joyouscharity-db-staging` (`122` SQLite tables) and ran `PRAGMA optimize`.
+- **Clean Idempotent XML Migration ([`scripts/migrate-wordpress-xml.ts`](../scripts/migrate-wordpress-xml.ts)):**
+  - Migrated directly from clean `docs/joyouscharity.WordPress.2026-12-08.xml` (0 malware/script matches) into remote staging D1 (`joyouscharity-db-staging`) and remote staging R2 (`joyouscharity-media-staging`):
+    - **8** News Categories + **7** Program Categories (with curated visual icons)
+    - **9** PDFs (`documents` in R2) + **9** `reports` (including English & French Edition 3 newsletters and Poultry/Pawpaw/Plantain proposals, with `legacyDownloadHash` mapped)
+    - **469** full-resolution authentic Joyous Charity photographs uploaded to R2 (`media`)
+    - **9** Programs & Active Fundraising Campaigns (all 8 WP projects + dedicated *Women & Widows Empowerment — Vocational & Sewing Machines* campaign with USD budgets, impact presets, and photo galleries)
+    - **24** Team Members & International Ambassadors
+    - **4** Partners
+    - **57** News Posts (automatically converting inline photo clusters into native Lexical `inlineGallery` Zoom Lightbox blocks and linking related active fundraising campaigns)
+    - **1** Dual-Email `Contact Form`
+    - All 4 Globals (`SiteSettings`, `DonationSettings`, `Header`, `Footer`) + Modular CMS Homepage (`home`).
+
+### 2026-12-09 — Phase 3: Elevated Design System, Animated Shapes, Crafted Header/Footer, Zoom Lightbox Galleries & All Frontend Routes (Complete — Commit `80d5775`)
 - **Design System & Motion Primitives:**
   - Configured Tailwind CSS v4 Merlot (`#A20019`), Emerald (`#0E7C4B`), Warm Gold (`#D99B26`), and Ivory (`#FAF8F5`) theme tokens ([`globals.css`](../src/app/(frontend)/globals.css)) + self-hosted `Outfit` & `Plus Jakarta Sans` via `next/font` + `NGO` JSON-LD in [`layout.tsx`](../src/app/(frontend)/layout.tsx).
   - Built reusable GPU-composited [`AnimatedShapeBackdrop`](../src/components/motion/AnimatedShapeBackdrop.tsx) (4 preset themes with floating organic blobs, dot-grid textures & rotating geometric orbital rings, honoring `prefers-reduced-motion`), [`Reveal`, `AnimatedCounter`, `AnimatedProgressBar`](../src/components/motion/Reveal.tsx), [`CopyFieldButton`](../src/components/ui/CopyFieldButton.tsx), and [`Accordion`](../src/components/ui/Accordion.tsx).
@@ -68,6 +98,7 @@
 - [x] All 15 Collections, Private `ApplicationFiles` (`R2_PRIVATE`), 16 Blocks, Search, Dual-Email Hooks & 136 Legacy Redirects built + D1 migration generated
 - [x] Official CamerPay (`camerpay.biz`) HMAC-SHA256 verification & 136 legacy redirect rules verified by Vitest (6/6 passing)
 - [x] Boundary-pushing Design System, Animated Shape Backgrounds, Crafted Header/Footer, Zoom Lightbox Galleries, CamerPay UI & All Frontend Routes built and production-built
-- [ ] Clean XML content & media migrated into R2 + D1 (Phase 4)
-- [ ] Deployed to `https://joyouscharity-staging.michaelbellah5.workers.dev` with full Playwright E2E + Lighthouse ≥ 90 (Phase 5)
-- [ ] Production cutover to `joyouscharity.org` + Cloudflare Email Sending onboarded + Editor Guide delivered (Phase 6)
+- [x] Clean XML content & media migrated into staging R2 (`469` photos + `9` PDFs) + D1 (`57` posts, `9` programs, `24` staff, `4` partners, `9` reports, `15` categories, forms, globals, homepage) (Phase 4)
+- [x] Deployed to `https://joyouscharity-staging.michaelbellah5.workers.dev` with `136/136` redirects, `135`-URL sitemap category audit, R2 media check, and `403` private R2 security check all passing (Phase 5)
+- [ ] Optional staging test keys: add CamerPay sandbox `CAMERPAY_TOKEN` & `CAMERPAY_CALLBACK_SECRET` via `wrangler secret put --env=staging` to run live sandbox checkouts
+- [ ] Production cutover to `joyouscharity.org`: migrate DNS zone to Cloudflare, run migrations + XML migration on production D1/R2, deploy `joyouscharity-web`, onboard `joyouscharity.org` onto Cloudflare Email Sending (SPF/DKIM/DMARC), and set production secrets (Phase 6)

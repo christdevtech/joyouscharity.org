@@ -44,10 +44,12 @@
     {
       "binding": "R2",
       "bucket_name": "joyouscharity-media",
+      "remote": true,
     },
     {
       "binding": "R2_PRIVATE",
       "bucket_name": "joyouscharity-private",
+      "remote": true,
     },
     {
       "binding": "NEXT_INC_CACHE_R2_BUCKET",
@@ -64,6 +66,7 @@
   // `CLOUDFLARE_ENV=staging pnpm run deploy`
   "env": {
     "staging": {
+      "account_id": "da1236b83cfcd90ab58933829ab4def5",
       "name": "joyouscharity-staging",
       "workers_dev": true,
       "observability": {
@@ -96,10 +99,12 @@
         {
           "binding": "R2",
           "bucket_name": "joyouscharity-media-staging",
+          "remote": true,
         },
         {
           "binding": "R2_PRIVATE",
           "bucket_name": "joyouscharity-private-staging",
+          "remote": true,
         },
         {
           "binding": "NEXT_INC_CACHE_R2_BUCKET",
