@@ -69,10 +69,12 @@ export async function generateMetadata({
  */
 export default async function DynamicCmsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string[] }>
+  searchParams: Promise<Record<string, string | undefined>>
 }) {
-  const { slug } = await params
+  const [{ slug }, query] = await Promise.all([params, searchParams])
   const joined = slug.map(decodeURIComponent).join('/')
   const pathname = `/${joined}`
 
@@ -85,5 +87,5 @@ export default async function DynamicCmsPage({
   const page = await getPageBySlug(joined)
   if (!page) notFound()
 
-  return <RenderBlocks blocks={page.layout} />
+  return <RenderBlocks blocks={page.layout} searchParams={query} />
 }

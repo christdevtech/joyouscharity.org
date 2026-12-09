@@ -90,6 +90,29 @@ export const SiteFooter: React.FC<{
       : DEFAULT_COLUMNS
 
   const currentYear = new Date().getFullYear()
+  const cta = footer?.ctaBanner
+  const showCtaBanner = cta?.enabled !== false
+  const ctaHeading =
+    cta?.heading || 'Help Us Fund Our Active Campaigns & Transform Lives Today'
+  const ctaBody =
+    cta?.body ||
+    "Give directly toward Back-to-School scholarships, Orphanage feeding, Clean Water, Sanitary Pads, or Women's Empowerment via CamerPay, PayPal, or Bank Transfer."
+  const ctaPrimaryLabel = cta?.primaryLabel || 'Donate Now'
+  const ctaPrimaryUrl = cta?.primaryUrl || '/donate'
+  const ctaSecondaryLabel = cta?.secondaryLabel || 'Join as Volunteer'
+  const ctaSecondaryUrl = cta?.secondaryUrl || '/volunteer'
+
+  const legalLinks =
+    footer?.legalLinks && footer.legalLinks.length > 0
+      ? footer.legalLinks.map((l) => ({
+          label: l.link?.label || 'Link',
+          url: l.link?.url || '/',
+        }))
+      : [
+          { label: 'Transparency Reports', url: '/reports' },
+          { label: 'Contact', url: '/contact' },
+          { label: 'Staff CMS Login', url: '/admin' },
+        ]
 
   return (
     <footer className="relative mt-20 text-white">
@@ -127,38 +150,39 @@ export const SiteFooter: React.FC<{
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 pt-8 pb-12 sm:px-6 lg:px-8">
-        {/* Elevated Overlapping CTA Strip */}
-        <div className="mb-14 rounded-3xl border border-white/10 bg-gradient-to-r from-[#A20019] via-[#840014] to-[#0E7C4B] p-6 shadow-2xl sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-8">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
-              <AppIcon name="sparkles" size={13} />
-              {slogan}
-            </span>
-            <h2 className="mt-3 font-display text-2xl font-extrabold text-white sm:text-3xl">
-              Help Us Fund Our Active Campaigns &amp; Transform Lives Today
-            </h2>
-            <p className="mt-2 text-sm text-white/85 sm:text-base">
-              Give directly toward Back-to-School scholarships, Orphanage feeding, Clean Water,
-              Sanitary Pads, or Women&apos;s Empowerment via CamerPay, PayPal, or Bank Transfer.
-            </p>
+        {/* Elevated Overlapping CTA Strip (CMS-Editable in Footer Global) */}
+        {showCtaBanner && (
+          <div className="mb-14 rounded-3xl border border-white/10 bg-gradient-to-r from-[#A20019] via-[#840014] to-[#0E7C4B] p-6 shadow-2xl sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-8">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
+                <AppIcon name="sparkles" size={13} />
+                {slogan}
+              </span>
+              <h2 className="mt-3 font-display text-2xl font-extrabold text-white sm:text-3xl">
+                {ctaHeading}
+              </h2>
+              <p className="mt-2 text-sm text-white/85 sm:text-base">{ctaBody}</p>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
+              <Link
+                href={ctaPrimaryUrl}
+                className="btn-shimmer inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-[#A20019] shadow-lg transition hover:-translate-y-0.5"
+              >
+                <AppIcon name="hand-heart" size={17} />
+                <span>{ctaPrimaryLabel}</span>
+              </Link>
+              {ctaSecondaryLabel && ctaSecondaryUrl && (
+                <Link
+                  href={ctaSecondaryUrl}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-md transition hover:bg-white/20"
+                >
+                  <AppIcon name="user-plus" size={17} />
+                  <span>{ctaSecondaryLabel}</span>
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="mt-6 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
-            <Link
-              href="/donate"
-              className="btn-shimmer inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-[#A20019] shadow-lg transition hover:-translate-y-0.5"
-            >
-              <AppIcon name="hand-heart" size={17} />
-              <span>Donate Now</span>
-            </Link>
-            <Link
-              href="/volunteer"
-              className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-md transition hover:bg-white/20"
-            >
-              <AppIcon name="user-plus" size={17} />
-              <span>Join as Volunteer</span>
-            </Link>
-          </div>
-        </div>
+        )}
 
         {/* Main 4-Column Footer Grid */}
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
@@ -285,15 +309,16 @@ export const SiteFooter: React.FC<{
             © {currentYear} {orgName}. {footer?.copyrightNotice || 'All rights reserved.'}
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/reports" className="hover:text-white">
-              Transparency Reports
-            </Link>
-            <Link href="/contact" className="hover:text-white">
-              Contact
-            </Link>
-            <Link href="/admin" className="hover:text-white">
-              Staff CMS Login
-            </Link>
+            {legalLinks.map((l) => (
+              <Link key={l.url + l.label} href={l.url} className="hover:text-white">
+                {l.label}
+              </Link>
+            ))}
+            {!legalLinks.some((l) => l.url === '/admin') && (
+              <Link href="/admin" className="hover:text-white">
+                Staff CMS Login
+              </Link>
+            )}
           </div>
         </div>
         </div>

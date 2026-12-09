@@ -89,7 +89,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const dynamicEntries: MetadataRoute.Sitemap = [
       ...pages.docs
         .filter(
-          (p) => p.slug && !['home', 'about', 'contact', 'donate', 'volunteer'].includes(p.slug),
+          (p) =>
+            p.slug &&
+            ![
+              'home',
+              'about',
+              'programs',
+              'news',
+              'reports',
+              'gallery',
+              'team',
+              'donate',
+              'volunteer',
+              'contact',
+            ].includes(p.slug),
         )
         .map((p) => ({
           url: `${siteUrl}/${p.slug}`,

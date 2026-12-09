@@ -20,6 +20,52 @@ export const Footer: GlobalConfig = {
   },
   fields: [
     {
+      name: 'ctaBanner',
+      type: 'group',
+      label: 'Top Call-To-Action Strip',
+      admin: {
+        description:
+          'Edit the highlighted Merlot-to-Emerald call-to-action card at the top of the footer across every page.',
+      },
+      fields: [
+        {
+          name: 'enabled',
+          type: 'checkbox',
+          label: 'Show Top Footer Call-To-Action Strip',
+          defaultValue: true,
+        },
+        {
+          name: 'heading',
+          type: 'text',
+          defaultValue: 'Help Us Fund Our Active Campaigns & Transform Lives Today',
+          admin: { condition: (_, siblingData) => siblingData?.enabled !== false },
+        },
+        {
+          name: 'body',
+          type: 'textarea',
+          defaultValue:
+            "Give directly toward Back-to-School scholarships, Orphanage feeding, Clean Water, Sanitary Pads, or Women's Empowerment via CamerPay, PayPal, or Bank Transfer.",
+          admin: { condition: (_, siblingData) => siblingData?.enabled !== false },
+        },
+        {
+          type: 'row',
+          admin: { condition: (_, siblingData) => siblingData?.enabled !== false },
+          fields: [
+            { name: 'primaryLabel', type: 'text', defaultValue: 'Donate Now', admin: { width: '50%' } },
+            { name: 'primaryUrl', type: 'text', defaultValue: '/donate', admin: { width: '50%' } },
+          ],
+        },
+        {
+          type: 'row',
+          admin: { condition: (_, siblingData) => siblingData?.enabled !== false },
+          fields: [
+            { name: 'secondaryLabel', type: 'text', defaultValue: 'Join as Volunteer', admin: { width: '50%' } },
+            { name: 'secondaryUrl', type: 'text', defaultValue: '/volunteer', admin: { width: '50%' } },
+          ],
+        },
+      ],
+    },
+    {
       name: 'missionSummary',
       type: 'textarea',
       defaultValue:

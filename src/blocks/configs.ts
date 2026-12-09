@@ -312,9 +312,9 @@ export const ProgramsGridBlock: Block = {
     {
       name: 'limit',
       type: 'number',
-      defaultValue: 8,
+      defaultValue: 12,
       min: 2,
-      max: 16,
+      max: 48,
       admin: { condition: (_, siblingData) => siblingData?.populateBy === 'auto' },
     },
     { name: 'showCategoryFilter', type: 'checkbox', defaultValue: true },
@@ -404,7 +404,7 @@ export const FocusAreasBlock: Block = {
   ],
 }
 
-/** 7. Standalone Zoom Lightbox Media Gallery Block */
+/** 7. Standalone Zoom Lightbox Media Gallery Block (Manual Selection OR Full Public Archive w/ Category Filter) */
 export const MediaGalleryBlock: Block = {
   slug: 'mediaGallery',
   labels: { singular: 'Photo & Video Gallery (Lightbox)', plural: 'Media Galleries' },
@@ -413,21 +413,31 @@ export const MediaGalleryBlock: Block = {
     { name: 'heading', type: 'text' },
     { name: 'subheading', type: 'textarea' },
     {
+      name: 'populateBy',
+      type: 'select',
+      defaultValue: 'manual',
+      options: [
+        { label: 'Hand-pick specific photos & videos', value: 'manual' },
+        { label: 'Auto-load Public Gallery Archive (with interactive category tabs)', value: 'public-archive' },
+      ],
+    },
+    {
       name: 'layout',
       type: 'select',
       defaultValue: 'mosaic',
       options: [
         { label: 'Adaptive Bento Mosaic', value: 'mosaic' },
-        { label: '3-Column Grid', value: 'grid-3' },
+        { label: '3-Column Uniform Grid', value: 'grid-3' },
         { label: 'Masonry', value: 'masonry' },
       ],
     },
     {
       name: 'items',
       type: 'array',
-      required: true,
-      minRows: 1,
-      admin: { initCollapsed: true },
+      admin: {
+        initCollapsed: true,
+        condition: (_, siblingData) => siblingData?.populateBy !== 'public-archive',
+      },
       fields: [
         { name: 'media', type: 'upload', relationTo: 'media', required: true },
         { name: 'caption', type: 'text' },
@@ -445,22 +455,60 @@ export const DonationChannelsBlock: Block = {
     { name: 'heading', type: 'text', defaultValue: 'Make a Direct Impact Today' },
     { name: 'subheading', type: 'textarea' },
     {
-      name: 'showCamerPayCheckout',
-      type: 'checkbox',
-      label: 'Show Online CamerPay Checkout (MTN MoMo, Orange Money, Cards, PayPal)',
-      defaultValue: true,
+      type: 'row',
+      fields: [
+        {
+          name: 'showCamerPayCheckout',
+          type: 'checkbox',
+          label: 'Show Online CamerPay Checkout',
+          defaultValue: true,
+          admin: { width: '50%' },
+        },
+        {
+          name: 'showImpactTiers',
+          type: 'checkbox',
+          label: 'Show Impact Giving Tiers',
+          defaultValue: true,
+          admin: { width: '50%' },
+        },
+      ],
     },
     {
-      name: 'showManualChannels',
-      type: 'checkbox',
-      label: 'Show Manual Channels (Direct MTN MoMo, WorldRemit, Ecobank Wire, PayPal)',
-      defaultValue: true,
+      type: 'row',
+      fields: [
+        {
+          name: 'showManualChannels',
+          type: 'checkbox',
+          label: 'Show Direct Transfer / Manual Channels',
+          defaultValue: true,
+          admin: { width: '50%' },
+        },
+        {
+          name: 'showFaqs',
+          type: 'checkbox',
+          label: 'Show Donation FAQs from Donation Settings',
+          defaultValue: true,
+          admin: { width: '50%' },
+        },
+      ],
     },
     {
-      name: 'showImpactTiers',
-      type: 'checkbox',
-      label: 'Show Impact Giving Tiers from Donation Settings',
-      defaultValue: true,
+      name: 'impactTiersHeading',
+      type: 'text',
+      defaultValue: 'What Your Generosity Funds',
+      admin: { condition: (_, siblingData) => siblingData?.showImpactTiers !== false },
+    },
+    {
+      name: 'manualChannelsHeading',
+      type: 'text',
+      defaultValue: 'Direct Transfer & International Channels',
+      admin: { condition: (_, siblingData) => siblingData?.showManualChannels !== false },
+    },
+    {
+      name: 'faqsHeading',
+      type: 'text',
+      defaultValue: 'Donation Frequently Asked Questions',
+      admin: { condition: (_, siblingData) => siblingData?.showFaqs !== false },
     },
   ],
 }
@@ -473,7 +521,13 @@ export const LatestNewsBlock: Block = {
     { name: 'eyebrow', type: 'text', defaultValue: 'From the Field' },
     { name: 'heading', type: 'text', defaultValue: 'Recent Impact Stories & Updates' },
     { name: 'subheading', type: 'textarea' },
-    { name: 'limit', type: 'number', defaultValue: 6, min: 3, max: 12 },
+    {
+      name: 'enableFiltersAndPagination',
+      type: 'checkbox',
+      label: 'Enable Category Filter Pills & Pagination (for full /news archive page)',
+      defaultValue: false,
+    },
+    { name: 'limit', type: 'number', defaultValue: 6, min: 3, max: 24 },
     {
       name: 'filterCategory',
       type: 'relationship',
@@ -492,9 +546,16 @@ export const TeamGridBlock: Block = {
     { name: 'heading', type: 'text', defaultValue: 'Meet Our Dedicated Team' },
     { name: 'subheading', type: 'textarea' },
     {
+      name: 'groupByRole',
+      type: 'checkbox',
+      label: 'Group into Role Sections (Leadership, Coordinators, Ambassadors, Volunteers)',
+      defaultValue: false,
+    },
+    {
       name: 'filterGroup',
       type: 'select',
       defaultValue: 'all',
+      admin: { condition: (_, siblingData) => !siblingData?.groupByRole },
       options: [
         { label: 'All Team Members', value: 'all' },
         { label: 'Founder & Executive Leadership', value: 'leadership' },
@@ -503,7 +564,7 @@ export const TeamGridBlock: Block = {
         { label: 'International Ambassadors & Partners', value: 'ambassadors' },
       ],
     },
-    { name: 'limit', type: 'number', defaultValue: 12, min: 3, max: 50 },
+    { name: 'limit', type: 'number', defaultValue: 12, min: 3, max: 100 },
   ],
 }
 
@@ -542,6 +603,12 @@ export const ReportsArchiveBlock: Block = {
     { name: 'eyebrow', type: 'text', defaultValue: 'Transparency & Publications' },
     { name: 'heading', type: 'text', defaultValue: 'Newsletters, Progress Reports & Proposals' },
     { name: 'subheading', type: 'textarea' },
+    {
+      name: 'showFilterBar',
+      type: 'checkbox',
+      label: 'Show Interactive Document Type Filter Tabs',
+      defaultValue: true,
+    },
     {
       name: 'filterType',
       type: 'select',
@@ -629,6 +696,68 @@ export const FormBlock: Block = {
   ],
 }
 
+/** 17. Interactive Volunteer Application Wizard + Highlights Block */
+export const VolunteerSectionBlock: Block = {
+  slug: 'volunteerSection',
+  labels: { singular: 'Volunteer Application Section', plural: 'Volunteer Application Sections' },
+  fields: [
+    {
+      name: 'highlights',
+      type: 'array',
+      label: 'Sidebar Volunteer Highlights',
+      maxRows: 6,
+      admin: {
+        initCollapsed: true,
+        description: 'Cards shown beside the 3-step Volunteer Application Wizard.',
+      },
+      fields: [
+        iconField({ name: 'icon', label: 'Card Icon', defaultCategory: 'charity', defaultValue: 'globe' }),
+        { name: 'title', type: 'text', required: true },
+        { name: 'description', type: 'textarea', required: true },
+      ],
+    },
+  ],
+}
+
+/** 18. Contact Office Details + Dual-Email Form Section */
+export const ContactSectionBlock: Block = {
+  slug: 'contactSection',
+  labels: { singular: 'Contact Office & Form Section', plural: 'Contact Sections' },
+  fields: [
+    {
+      name: 'officeHeading',
+      type: 'text',
+      defaultValue: 'Buea Headquarters',
+      admin: {
+        description: 'Contact address, phone numbers, email, WhatsApp & map link are pulled automatically from Site Settings.',
+      },
+    },
+    {
+      name: 'officeIntro',
+      type: 'textarea',
+      admin: { placeholder: 'Optional short welcome note inside the office details card.' },
+    },
+    {
+      name: 'whatsappLabel',
+      type: 'text',
+      defaultValue: 'WhatsApp Us',
+    },
+    {
+      name: 'mapsLabel',
+      type: 'text',
+      defaultValue: 'Open in Maps',
+    },
+    {
+      name: 'form',
+      type: 'relationship',
+      relationTo: 'forms',
+      admin: {
+        description: 'Optional: pick a specific Form. If left blank, the default "Contact Form" is loaded automatically.',
+      },
+    },
+  ],
+}
+
 export const ALL_PAGE_BLOCKS: Block[] = [
   HeroBlock,
   ActiveFundraisingBlock,
@@ -646,4 +775,6 @@ export const ALL_PAGE_BLOCKS: Block[] = [
   FAQAccordionBlock,
   CallToActionBlock,
   FormBlock,
+  VolunteerSectionBlock,
+  ContactSectionBlock,
 ]

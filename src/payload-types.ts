@@ -371,12 +371,15 @@ export interface Page {
         eyebrow?: string | null;
         heading?: string | null;
         subheading?: string | null;
+        populateBy?: ('manual' | 'public-archive') | null;
         layout?: ('mosaic' | 'grid-3' | 'masonry') | null;
-        items: {
-          media: number | Media;
-          caption?: string | null;
-          id?: string | null;
-        }[];
+        items?:
+          | {
+              media: number | Media;
+              caption?: string | null;
+              id?: string | null;
+            }[]
+          | null;
         id?: string | null;
         blockName?: string | null;
         blockType: 'mediaGallery';
@@ -386,8 +389,12 @@ export interface Page {
         heading?: string | null;
         subheading?: string | null;
         showCamerPayCheckout?: boolean | null;
-        showManualChannels?: boolean | null;
         showImpactTiers?: boolean | null;
+        showManualChannels?: boolean | null;
+        showFaqs?: boolean | null;
+        impactTiersHeading?: string | null;
+        manualChannelsHeading?: string | null;
+        faqsHeading?: string | null;
         id?: string | null;
         blockName?: string | null;
         blockType: 'donationChannels';
@@ -396,6 +403,7 @@ export interface Page {
         eyebrow?: string | null;
         heading?: string | null;
         subheading?: string | null;
+        enableFiltersAndPagination?: boolean | null;
         limit?: number | null;
         /**
          * Optional: restrict to a single news category.
@@ -409,6 +417,7 @@ export interface Page {
         eyebrow?: string | null;
         heading?: string | null;
         subheading?: string | null;
+        groupByRole?: boolean | null;
         filterGroup?: ('all' | 'leadership' | 'coordinators' | 'volunteers' | 'ambassadors') | null;
         limit?: number | null;
         id?: string | null;
@@ -435,6 +444,7 @@ export interface Page {
         eyebrow?: string | null;
         heading?: string | null;
         subheading?: string | null;
+        showFilterBar?: boolean | null;
         filterType?: ('all' | 'newsletter' | 'progress-report' | 'project-proposal') | null;
         id?: string | null;
         blockName?: string | null;
@@ -490,6 +500,41 @@ export interface Page {
         id?: string | null;
         blockName?: string | null;
         blockType: 'formBlock';
+      }
+    | {
+        /**
+         * Cards shown beside the 3-step Volunteer Application Wizard.
+         */
+        highlights?:
+          | {
+              /**
+               * Pick an icon visually from the Charity, General Web, or Social Media sets.
+               */
+              icon?: string | null;
+              title: string;
+              description: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'volunteerSection';
+      }
+    | {
+        /**
+         * Contact address, phone numbers, email, WhatsApp & map link are pulled automatically from Site Settings.
+         */
+        officeHeading?: string | null;
+        officeIntro?: string | null;
+        whatsappLabel?: string | null;
+        mapsLabel?: string | null;
+        /**
+         * Optional: pick a specific Form. If left blank, the default "Contact Form" is loaded automatically.
+         */
+        form?: (number | null) | Form;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'contactSection';
       }
   )[];
   meta?: {
@@ -1676,6 +1721,7 @@ export interface PagesSelect<T extends boolean = true> {
               eyebrow?: T;
               heading?: T;
               subheading?: T;
+              populateBy?: T;
               layout?: T;
               items?:
                 | T
@@ -1694,8 +1740,12 @@ export interface PagesSelect<T extends boolean = true> {
               heading?: T;
               subheading?: T;
               showCamerPayCheckout?: T;
-              showManualChannels?: T;
               showImpactTiers?: T;
+              showManualChannels?: T;
+              showFaqs?: T;
+              impactTiersHeading?: T;
+              manualChannelsHeading?: T;
+              faqsHeading?: T;
               id?: T;
               blockName?: T;
             };
@@ -1705,6 +1755,7 @@ export interface PagesSelect<T extends boolean = true> {
               eyebrow?: T;
               heading?: T;
               subheading?: T;
+              enableFiltersAndPagination?: T;
               limit?: T;
               filterCategory?: T;
               id?: T;
@@ -1716,6 +1767,7 @@ export interface PagesSelect<T extends boolean = true> {
               eyebrow?: T;
               heading?: T;
               subheading?: T;
+              groupByRole?: T;
               filterGroup?: T;
               limit?: T;
               id?: T;
@@ -1745,6 +1797,7 @@ export interface PagesSelect<T extends boolean = true> {
               eyebrow?: T;
               heading?: T;
               subheading?: T;
+              showFilterBar?: T;
               filterType?: T;
               id?: T;
               blockName?: T;
@@ -1794,6 +1847,31 @@ export interface PagesSelect<T extends boolean = true> {
               eyebrow?: T;
               heading?: T;
               intro?: T;
+              form?: T;
+              id?: T;
+              blockName?: T;
+            };
+        volunteerSection?:
+          | T
+          | {
+              highlights?:
+                | T
+                | {
+                    icon?: T;
+                    title?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        contactSection?:
+          | T
+          | {
+              officeHeading?: T;
+              officeIntro?: T;
+              whatsappLabel?: T;
+              mapsLabel?: T;
               form?: T;
               id?: T;
               blockName?: T;
@@ -2392,11 +2470,11 @@ export interface SiteSetting {
   registrationNumber?: string | null;
   foundedYear?: number | null;
   /**
-   * Main logo for light backgrounds.
+   * Optional override — leave empty to use the official Joyous Charity default logo, or upload a new logo to replace it across the website and Admin panel.
    */
   logo?: (number | null) | Media;
   /**
-   * Optional alternate logo for dark surfaces/footer.
+   * Optional dark-background/footer override (defaults to the main logo or official Joyous Charity logo).
    */
   logoDark?: (number | null) | Media;
   /**
@@ -2639,6 +2717,18 @@ export interface Header {
  */
 export interface Footer {
   id: number;
+  /**
+   * Edit the highlighted Merlot-to-Emerald call-to-action card at the top of the footer across every page.
+   */
+  ctaBanner?: {
+    enabled?: boolean | null;
+    heading?: string | null;
+    body?: string | null;
+    primaryLabel?: string | null;
+    primaryUrl?: string | null;
+    secondaryLabel?: string | null;
+    secondaryUrl?: string | null;
+  };
   missionSummary?: string | null;
   columns?:
     | {
@@ -2862,6 +2952,17 @@ export interface HeaderSelect<T extends boolean = true> {
  * via the `definition` "footer_select".
  */
 export interface FooterSelect<T extends boolean = true> {
+  ctaBanner?:
+    | T
+    | {
+        enabled?: T;
+        heading?: T;
+        body?: T;
+        primaryLabel?: T;
+        primaryUrl?: T;
+        secondaryLabel?: T;
+        secondaryUrl?: T;
+      };
   missionSummary?: T;
   columns?:
     | T
