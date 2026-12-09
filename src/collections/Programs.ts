@@ -39,6 +39,18 @@ export const Programs: CollectionConfig = {
     delete: adminOrEditor,
   },
   hooks: {
+    beforeChange: [
+      ({ data }) => {
+        if (data?.camerpayPaymentLinkUrl && !data.camerpayPaymentLinkCode) {
+          const trimmed = String(data.camerpayPaymentLinkUrl).trim().replace(/\/+$/, '')
+          const lastSegment = trimmed.split('/').pop()
+          if (lastSegment && /^[A-Za-z0-9_-]{3,64}$/.test(lastSegment)) {
+            data.camerpayPaymentLinkCode = lastSegment
+          }
+        }
+        return data
+      },
+    ],
     afterChange: [
       createRevalidateAfterChange({
         pathPrefix: '/programs',
@@ -248,6 +260,34 @@ export const Programs: CollectionConfig = {
                   type: 'date',
                   label: 'Campaign Deadline (Optional)',
                   admin: { width: '33%' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'camerpayPaymentLinkUrl',
+                  type: 'text',
+                  label: 'Direct CamerPay Payment Link URL',
+                  admin: {
+                    width: '70%',
+                    placeholder: 'https://camerpay.biz/pay/...',
+                    description:
+                      'Paste the dedicated CamerPay Donation Payment Link created for this campaign in camerpay.biz → Payment Links. Clicking Donate on this campaign will take donors straight to this branded checkout page.',
+                  },
+                },
+                {
+                  name: 'camerpayPaymentLinkCode',
+                  type: 'text',
+                  label: 'CamerPay Link Code (Auto-Tracked)',
+                  index: true,
+                  admin: {
+                    width: '30%',
+                    placeholder: 'e.g. abc123xyz',
+                    description:
+                      'Auto-extracted from the link URL on save so incoming CamerPay webhooks automatically credit this campaign.',
+                  },
                 },
               ],
             },

@@ -16,6 +16,18 @@ export const DonationSettings: GlobalConfig = {
     update: adminOrEditor,
   },
   hooks: {
+    beforeChange: [
+      ({ data }) => {
+        if (data?.camerpay?.paymentLinkUrl && !data.camerpay.paymentLinkCode) {
+          const trimmed = String(data.camerpay.paymentLinkUrl).trim().replace(/\/+$/, '')
+          const lastSegment = trimmed.split('/').pop()
+          if (lastSegment && /^[A-Za-z0-9_-]{3,64}$/.test(lastSegment)) {
+            data.camerpay.paymentLinkCode = lastSegment
+          }
+        }
+        return data
+      },
+    ],
     afterChange: [createRevalidateGlobalHook('global_donation-settings')],
   },
   fields: [
@@ -167,6 +179,31 @@ export const DonationSettings: GlobalConfig = {
                     description:
                       'Donors can pre-select a method or choose directly on CamerPay’s hosted checkout page.',
                   },
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'paymentLinkUrl',
+                      type: 'text',
+                      label: 'General Fund CamerPay Payment Link URL',
+                      admin: {
+                        width: '70%',
+                        placeholder: 'https://camerpay.biz/pay/...',
+                        description:
+                          'Direct CamerPay Donation Payment Link for the General Humanitarian Fund (used when a donor chooses General Fund or when a campaign has no dedicated link yet).',
+                      },
+                    },
+                    {
+                      name: 'paymentLinkCode',
+                      type: 'text',
+                      label: 'General Fund Link Code',
+                      admin: {
+                        width: '30%',
+                        placeholder: 'Auto-extracted from URL',
+                      },
+                    },
+                  ],
                 },
                 {
                   name: 'absorbMomoFees',

@@ -16,9 +16,17 @@ interface ReceiptStatus {
   isSandbox: boolean
 }
 
+function formatSlugLabel(slug: string): string {
+  if (!slug || slug === 'general') return 'General Humanitarian Fund'
+  return slug
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
 function ThankYouInner() {
   const searchParams = useSearchParams()
   const ref = searchParams.get('ref') || ''
+  const campaignSlug = searchParams.get('campaign') || ''
   const [data, setData] = useState<ReceiptStatus | null>(null)
   const [loading, setLoading] = useState(Boolean(ref))
   const [error, setError] = useState<string | null>(null)
@@ -54,8 +62,12 @@ function ThankYouInner() {
     }
   }, [ref])
 
-  const isCompleted = data?.status === 'completed'
+  const isDirectLinkReturn = !ref
+  const isCompleted = isDirectLinkReturn || data?.status === 'completed'
   const isFailed = data?.status === 'failed' || data?.status === 'cancelled'
+  const campaignLabel = data?.campaignTitle || formatSlugLabel(campaignSlug)
+  const campaignHref =
+    campaignSlug && campaignSlug !== 'general' ? `/programs/${encodeURIComponent(campaignSlug)}` : '/programs'
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
@@ -74,12 +86,29 @@ function ThankYouInner() {
         <h1 className="mt-5 font-display text-3xl font-extrabold text-[#18141A]">
           {loading
             ? 'Verifying Your Donation...'
-            : isCompleted
-              ? 'Thank You — Gift Confirmed!'
-              : isFailed
-                ? 'Payment Not Completed'
-                : 'Payment Pending Confirmation'}
+            : isDirectLinkReturn
+              ? 'Thank You for Your Generosity!'
+              : isCompleted
+                ? 'Thank You — Gift Confirmed!'
+                : isFailed
+                  ? 'Payment Not Completed'
+                  : 'Payment Pending Confirmation'}
         </h1>
+
+        {isDirectLinkReturn && (
+          <div className="mt-4 space-y-3">
+            <p className="text-base leading-relaxed text-neutral-600">
+              Thank you for supporting{' '}
+              <strong className="text-[#18141A]">{campaignLabel}</strong> through Joyous Charity
+              Organization. Your official CamerPay receipt has been issued and your contribution
+              helps bring smiles and lasting transformation across Cameroon.
+            </p>
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#ECFDF5] px-4 py-1.5 text-xs font-bold text-[#0E7C4B]">
+              <AppIcon name="heart" size={14} />
+              <span>Let’s Smile Together — Love · Transformation · Greatness</span>
+            </div>
+          </div>
+        )}
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
@@ -113,14 +142,16 @@ function ThankYouInner() {
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
-            href="/programs"
-            className="rounded-full bg-[#A20019] px-6 py-3 text-sm font-bold text-white"
+            href={campaignHref}
+            className="rounded-full bg-[#A20019] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#820014]"
           >
-            Explore Active Campaigns
+            {campaignSlug && campaignSlug !== 'general'
+              ? 'View Campaign Progress'
+              : 'Explore Active Campaigns'}
           </Link>
           <Link
             href="/"
-            className="rounded-full border border-neutral-200 px-6 py-3 text-sm font-bold text-[#18141A]"
+            className="rounded-full border border-neutral-200 px-6 py-3 text-sm font-bold text-[#18141A] transition hover:bg-[#FAF8F5]"
           >
             Return Home
           </Link>

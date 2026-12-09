@@ -686,6 +686,14 @@ export interface Program {
   dateOfExecution?: string | null;
   endDate?: string | null;
   /**
+   * Paste the dedicated CamerPay Donation Payment Link created for this campaign in camerpay.biz → Payment Links. Clicking Donate on this campaign will take donors straight to this branded checkout page.
+   */
+  camerpayPaymentLinkUrl?: string | null;
+  /**
+   * Auto-extracted from the link URL on save so incoming CamerPay webhooks automatically credit this campaign.
+   */
+  camerpayPaymentLinkCode?: string | null;
+  /**
    * Optional downloadable PDF project proposal or budget sheet.
    */
   relatedProposal?: (number | null) | Document;
@@ -1846,6 +1854,8 @@ export interface ProgramsSelect<T extends boolean = true> {
   location?: T;
   dateOfExecution?: T;
   endDate?: T;
+  camerpayPaymentLinkUrl?: T;
+  camerpayPaymentLinkCode?: T;
   relatedProposal?: T;
   meta?:
     | T
@@ -2522,6 +2532,11 @@ export interface DonationSetting {
      */
     enabledMethods?: ('mtn_momo' | 'orange_money' | 'stripe' | 'paypal')[] | null;
     /**
+     * Direct CamerPay Donation Payment Link for the General Humanitarian Fund (used when a donor chooses General Fund or when a campaign has no dedicated link yet).
+     */
+    paymentLinkUrl?: string | null;
+    paymentLinkCode?: string | null;
+    /**
      * If checked, sends momo_customer_fees: false so donors are not charged extra Mobile Money fees.
      */
     absorbMomoFees?: boolean | null;
@@ -2775,6 +2790,8 @@ export interface DonationSettingsSelect<T extends boolean = true> {
         usdToXafRate?: T;
         minimumAmountXaf?: T;
         enabledMethods?: T;
+        paymentLinkUrl?: T;
+        paymentLinkCode?: T;
         absorbMomoFees?: T;
       };
   paypal?:

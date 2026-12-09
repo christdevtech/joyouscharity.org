@@ -2,6 +2,7 @@ import * as migration_20260918_151419_initial from './20260918_151419_initial';
 import * as migration_20261209_001959_phase2_full_schema from './20261209_001959_phase2_full_schema';
 import * as migration_20261209_110745_hero_slideshow from './20261209_110745_hero_slideshow';
 import * as migration_20261209_113331_modular_cms_pages from './20261209_113331_modular_cms_pages';
+import * as migration_20261209_215452_camerpay_payment_links from './20261209_215452_camerpay_payment_links';
 
 export const migrations = [
   {
@@ -22,6 +23,11 @@ export const migrations = [
   {
     up: migration_20261209_113331_modular_cms_pages.up,
     down: migration_20261209_113331_modular_cms_pages.down,
-    name: '20261209_113331_modular_cms_pages'
+    name: '20261209_113331_modular_cms_pages',
+  },
+  {
+    up: migration_20261209_215452_camerpay_payment_links.up,
+    down: migration_20261209_215452_camerpay_payment_links.down,
+    name: '20261209_215452_camerpay_payment_links'
   },
 ];

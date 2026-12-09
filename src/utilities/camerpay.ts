@@ -30,7 +30,7 @@ export interface CamerPayConfig {
   baseUrl?: string
 }
 
-const DEFAULT_BASE_URL = 'https://camerpay.biz/api'
+const DEFAULT_BASE_URL = 'https://camerpay.biz/api/v1'
 
 const getHeaders = (token: string): Record<string, string> => ({
   Authorization: `Bearer ${token}`,
@@ -231,29 +231,103 @@ export interface CamerPayWebhookPayload {
   recoveredAt?: string
   customerFee?: string
   amountCharged?: string
+  /** Optional metadata sent for Payment Links & Hosted Checkout */
+  paymentMethod?: string
+  customerName?: string
+  customerEmail?: string
+  customerPhone?: string
+  paymentLinkCode?: string
+  paymentLinkId?: string
+  paymentLinkTitle?: string
+  donorMessage?: string
+  /** Sanitized list of parameter keys received (for observability) */
+  receivedKeys?: string[]
 }
 
 /**
- * Parses CamerPay's `application/x-www-form-urlencoded` callback body.
- * Never call `request.json()` on CamerPay merchant callbacks!
+ * Parses CamerPay's callback body (`application/x-www-form-urlencoded` or `application/json`).
+ * Preserves exact raw `amount` string for HMAC-SHA256 verification.
  */
-export function parseCamerPayWebhookForm(rawBody: string): CamerPayWebhookPayload {
-  const params = new URLSearchParams(rawBody)
-  const amountRaw = params.get('amount') || ''
+export function parseCamerPayWebhookForm(rawBody: string, contentType?: string | null): CamerPayWebhookPayload {
+  const map = new Map<string, string>()
+
+  const trimmed = rawBody.trim()
+  const looksJson =
+    (contentType && contentType.toLowerCase().includes('application/json')) ||
+    (trimmed.startsWith('{') && trimmed.endsWith('}'))
+
+  if (looksJson) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>
+      const flatten = (obj: Record<string, unknown>, prefix = '') => {
+        for (const [k, v] of Object.entries(obj)) {
+          const fullKey = prefix ? `${prefix}.${k}` : k
+          if (v !== null && v !== undefined && typeof v === 'object' && !Array.isArray(v)) {
+            flatten(v as Record<string, unknown>, fullKey)
+          } else if (v !== null && v !== undefined) {
+            map.set(fullKey, String(v))
+            if (!map.has(k)) map.set(k, String(v))
+          }
+        }
+      }
+      flatten(parsed)
+    } catch {
+      // Fallback to URLSearchParams below
+    }
+  }
+
+  if (map.size === 0) {
+    const params = new URLSearchParams(rawBody)
+    params.forEach((value, key) => {
+      map.set(key, value)
+    })
+  }
+
+  const pick = (...keys: string[]): string => {
+    for (const k of keys) {
+      const v = map.get(k)
+      if (v !== undefined && v !== '') return v
+    }
+    return ''
+  }
+
+  const amountRaw = pick('amount')
   return {
-    uuid: params.get('uuid') || '',
-    invoiceId: params.get('invoice_id') || '',
-    status: (params.get('status') || 'pending') as CamerPayStatus,
+    uuid: pick('uuid', 'transaction_uuid'),
+    invoiceId: pick('invoice_id', 'merchant_invoice_id', 'reference'),
+    status: (pick('status') || 'pending') as CamerPayStatus,
     amountRaw,
     amountXaf: Number.parseFloat(amountRaw || '0') || 0,
-    signature: params.get('signature') || '',
-    isSandbox: params.get('is_sandbox') === 'true',
-    failureReason: params.get('failure_reason') || undefined,
-    failureCode: params.get('failure_code') || undefined,
-    recoveredFromFailed: params.get('recovered_from_failed') === 'true',
-    recoveredAt: params.get('recovered_at') || undefined,
-    customerFee: params.get('customer_fee') || undefined,
-    amountCharged: params.get('amount_charged') || undefined,
+    signature: pick('signature'),
+    isSandbox: pick('is_sandbox') === 'true' || pick('is_sandbox') === '1',
+    failureReason: pick('failure_reason') || undefined,
+    failureCode: pick('failure_code') || undefined,
+    recoveredFromFailed: pick('recovered_from_failed') === 'true' || pick('recovered_from_failed') === '1',
+    recoveredAt: pick('recovered_at') || undefined,
+    customerFee: pick('customer_fee') || undefined,
+    amountCharged: pick('amount_charged') || undefined,
+    paymentMethod: pick('payment_method', 'method', 'channel') || undefined,
+    customerName:
+      pick('customer_name', 'payer_name', 'donateur', 'custom_fields.donateur', 'answers.donateur', 'name') ||
+      undefined,
+    customerEmail:
+      pick('customer_email', 'payer_email', 'email', 'custom_fields.email', 'answers.email') ||
+      undefined,
+    customerPhone: pick('customer_phone', 'payer_phone', 'phone') || undefined,
+    paymentLinkCode:
+      pick(
+        'payment_link_code',
+        'link_code',
+        'payment_link_slug',
+        'payment_link.code',
+        'payment_link.slug',
+      ) || undefined,
+    paymentLinkId: pick('payment_link_id', 'payment_link.id') || undefined,
+    paymentLinkTitle:
+      pick('payment_link_title', 'payment_link.title', 'title', 'description', 'label') || undefined,
+    donorMessage:
+      pick('message', 'donor_message', 'custom_fields.message', 'answers.message', 'note') || undefined,
+    receivedKeys: Array.from(map.keys()).filter((k) => k !== 'signature'),
   }
 }
 
