@@ -1,4 +1,4 @@
-import type { Field } from 'payload'
+import type { Condition, Field } from 'payload'
 
 export interface LinkFieldOptions {
   /** Override field name (default: 'link') */
@@ -9,6 +9,8 @@ export interface LinkFieldOptions {
   withDescription?: boolean
   /** Optional admin description */
   description?: string
+  /** Optional admin visibility condition */
+  condition?: Condition
 }
 
 /**
@@ -20,6 +22,7 @@ export const linkField = ({
   appearances = false,
   withDescription = false,
   description,
+  condition,
 }: LinkFieldOptions = {}): Field => {
   const fields: Field[] = [
     {
@@ -84,6 +87,7 @@ export const linkField = ({
     admin: {
       hideGutter: true,
       ...(description ? { description } : {}),
+      ...(condition ? { condition } : {}),
     },
     fields,
   }

@@ -3,28 +3,52 @@ import Link from 'next/link'
 
 const quickActions = [
   {
-    title: 'Site Settings',
-    description: 'Update phones, WhatsApp, socials, announcement bar & email destinations.',
-    href: '/admin/globals/site-settings',
+    title: 'Active Fundraising & Programs',
+    description: 'Launch weekly, monthly, quarterly, or yearly fundraising goals & track live budgets.',
+    href: '/admin/collections/programs',
     accent: '#A20019',
   },
   {
-    title: 'Donation Details',
-    description: 'Edit PayPal, WorldRemit, MTN Mobile Money, Ecobank wire & impact tiers.',
-    href: '/admin/globals/donation-settings',
+    title: 'Donations & CamerPay Ledger',
+    description: 'View verified CamerPay donations or record offline bank/MoMo gifts & receipts.',
+    href: '/admin/collections/donations',
     accent: '#0E7C4B',
   },
   {
-    title: 'Header & Menu',
-    description: 'Customize top navigation links, dropdown menus, and Donate button.',
-    href: '/admin/globals/header',
+    title: 'Post a News Update',
+    description: 'Publish field stories with interactive Zoom Lightbox photo galleries.',
+    href: '/admin/collections/posts',
     accent: '#D99B26',
   },
   {
-    title: 'Media Library',
-    description: 'Upload and organize photos & field videos into clean folders.',
-    href: '/admin/collections/media',
+    title: 'Volunteer Applications',
+    description: 'Review new volunteer submissions and privately stored CVs & photos.',
+    href: '/admin/collections/volunteer-applications',
     accent: '#7A0013',
+  },
+  {
+    title: 'Reports & Newsletters (PDF)',
+    description: 'Upload English or French newsletters, progress reports & project proposals.',
+    href: '/admin/collections/reports',
+    accent: '#0E7C4B',
+  },
+  {
+    title: 'Edit Pages & Homepage',
+    description: 'Arrange hero sections, impact metrics, galleries & forms with Live Preview.',
+    href: '/admin/collections/pages',
+    accent: '#A20019',
+  },
+  {
+    title: 'Donation & CamerPay Settings',
+    description: 'Update CamerPay mode, exchange rate, PayPal, WorldRemit, MTN MoMo & Ecobank wire.',
+    href: '/admin/globals/donation-settings',
+    accent: '#D99B26',
+  },
+  {
+    title: 'Site Settings & Email Alerts',
+    description: 'Update contact phones, WhatsApp, socials, campaign banner & form recipients.',
+    href: '/admin/globals/site-settings',
+    accent: '#18141A',
   },
 ]
 
@@ -55,9 +79,9 @@ export const BeforeDashboard: React.FC = () => {
         <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#FFFFFF' }}>
           Welcome to Your Website Control Center
         </h2>
-        <p style={{ margin: '6px 0 0', fontSize: '13.5px', opacity: 0.9, maxWidth: '680px' }}>
-          Every section of joyouscharity.org can be edited right here without writing code. Changes
-          publish live across Cloudflare&apos;s global network within seconds.
+        <p style={{ margin: '6px 0 0', fontSize: '13.5px', opacity: 0.9, maxWidth: '700px' }}>
+          Launch active fundraising campaigns with CamerPay, publish field stories with Zoom
+          Lightbox galleries, manage team profiles, and update any page without writing code.
         </p>
       </div>
 
@@ -74,7 +98,7 @@ export const BeforeDashboard: React.FC = () => {
             href={item.href}
             style={{
               display: 'block',
-              padding: '16px',
+              padding: '15px 16px',
               borderRadius: '12px',
               border: '1px solid var(--theme-elevation-150)',
               borderTop: `3px solid ${item.accent}`,

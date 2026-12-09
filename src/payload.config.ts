@@ -6,15 +6,30 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import { GetPlatformProxyOptions } from 'wrangler'
-import { r2Storage } from '@payloadcms/storage-r2'
 
-import { Users } from './collections/Users'
+import { ApplicationFiles } from './collections/ApplicationFiles'
+import { Categories } from './collections/Categories'
+import { Documents } from './collections/Documents'
+import { Donations } from './collections/Donations'
 import { Media } from './collections/Media'
-import { SiteSettings } from './globals/SiteSettings'
+import { Pages } from './collections/Pages'
+import { Partners } from './collections/Partners'
+import { Posts } from './collections/Posts'
+import { ProgramCategories } from './collections/ProgramCategories'
+import { Programs } from './collections/Programs'
+import { Reports } from './collections/Reports'
+import { TeamMembers } from './collections/TeamMembers'
+import { Testimonials } from './collections/Testimonials'
+import { Users } from './collections/Users'
+import { VolunteerApplications } from './collections/VolunteerApplications'
+
 import { DonationSettings } from './globals/DonationSettings'
-import { Header } from './globals/Header'
 import { Footer } from './globals/Footer'
+import { Header } from './globals/Header'
+import { SiteSettings } from './globals/SiteSettings'
+
 import { migrations } from './migrations'
+import { buildPlugins } from './plugins'
 import { cloudflareEmailAdapter } from './utilities/cloudflareEmailAdapter'
 
 const filename = fileURLToPath(import.meta.url)
@@ -87,7 +102,23 @@ export default buildConfig({
       ],
     },
   },
-  collections: [Users, Media],
+  collections: [
+    Pages,
+    Programs,
+    Posts,
+    Reports,
+    Categories,
+    ProgramCategories,
+    TeamMembers,
+    Partners,
+    Testimonials,
+    Donations,
+    VolunteerApplications,
+    Media,
+    Documents,
+    ApplicationFiles,
+    Users,
+  ],
   globals: [SiteSettings, DonationSettings, Header, Footer],
   editor: lexicalEditor(),
   email: cloudflareEmailAdapter({
@@ -104,14 +135,10 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   logger: isProduction ? cloudflareLogger : undefined,
-  plugins: [
-    r2Storage({
-      bucket: cloudflare.env.R2,
-      collections: {
-        media: true,
-      },
-    }),
-  ],
+  plugins: buildPlugins({
+    R2: cloudflare.env.R2,
+    R2_PRIVATE: cloudflare.env.R2_PRIVATE,
+  }),
 })
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46

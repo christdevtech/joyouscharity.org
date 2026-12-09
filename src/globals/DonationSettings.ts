@@ -85,14 +85,14 @@ export const DonationSettings: GlobalConfig = {
           ],
         },
         {
-          label: 'CamPay Gateway (camerpay.biz)',
+          label: 'CamerPay Gateway (camerpay.biz)',
           fields: [
             {
-              name: 'campay',
+              name: 'camerpay',
               type: 'group',
               admin: {
                 description:
-                  'Online MTN Mobile Money, Orange Money, and Card donations powered by CamPay (camerpay.biz). API keys and webhook secrets are stored safely in Cloudflare Worker Secrets (CAMPAY_PERMANENT_TOKEN / CAMPAY_WEBHOOK_KEY), never in the database.',
+                  'Online MTN MoMo, Orange Money, Visa/Mastercard (Stripe), and PayPal donations powered by CamerPay (https://camerpay.biz/docs/). API Bearer Token (CAMERPAY_TOKEN) and Webhook Secret (CAMERPAY_CALLBACK_SECRET) are stored safely in Cloudflare Worker Secrets — never in the database.',
               },
               fields: [
                 {
@@ -101,19 +101,24 @@ export const DonationSettings: GlobalConfig = {
                     {
                       name: 'enabled',
                       type: 'checkbox',
-                      label: 'Enable Online CamPay Donations',
+                      label: 'Enable Online CamerPay Checkout',
                       defaultValue: true,
                       admin: { width: '50%' },
                     },
                     {
-                      name: 'environment',
+                      name: 'mode',
                       type: 'select',
-                      defaultValue: 'demo',
+                      label: 'Active Mode (Matches Your CamerPay Token)',
+                      defaultValue: 'sandbox',
                       options: [
-                        { label: 'Demo / Sandbox (demo.campay.net)', value: 'demo' },
-                        { label: 'Live / Production (www.campay.net)', value: 'live' },
+                        { label: 'Sandbox / Test Mode', value: 'sandbox' },
+                        { label: 'Live / Production Mode', value: 'live' },
                       ],
-                      admin: { width: '50%' },
+                      admin: {
+                        width: '50%',
+                        description:
+                          'CamerPay uses https://camerpay.biz/api for both modes; ensure CAMERPAY_TOKEN matches this mode.',
+                      },
                     },
                   ],
                 },
@@ -129,7 +134,7 @@ export const DonationSettings: GlobalConfig = {
                       admin: {
                         width: '50%',
                         description:
-                          'Used to convert USD donation tiers into integer XAF amounts for CamPay mobile money checkout.',
+                          'CamerPay processes amounts in integer XAF. USD gifts are converted using this rate before checkout.',
                       },
                     },
                     {
@@ -137,29 +142,41 @@ export const DonationSettings: GlobalConfig = {
                       type: 'number',
                       label: 'Minimum Donation (XAF)',
                       defaultValue: 500,
-                      min: 100,
-                      admin: { width: '50%' },
+                      min: 350,
+                      admin: {
+                        width: '50%',
+                        description:
+                          'Must be at least 350 XAF when Stripe (Cards) or PayPal are enabled on CamerPay hosted checkout.',
+                      },
                     },
                   ],
                 },
                 {
-                  type: 'row',
-                  fields: [
-                    {
-                      name: 'enableDirectMobilePush',
-                      type: 'checkbox',
-                      label: 'Allow Direct MTN/Orange USSD Push',
-                      defaultValue: true,
-                      admin: { width: '50%' },
-                    },
-                    {
-                      name: 'enableHostedCheckout',
-                      type: 'checkbox',
-                      label: 'Allow Hosted Checkout (Card & Mobile)',
-                      defaultValue: true,
-                      admin: { width: '50%' },
-                    },
+                  name: 'enabledMethods',
+                  type: 'select',
+                  hasMany: true,
+                  label: 'Enabled CamerPay Checkout Methods',
+                  defaultValue: ['mtn_momo', 'orange_money', 'stripe', 'paypal'],
+                  options: [
+                    { label: 'MTN Mobile Money (mtn_momo)', value: 'mtn_momo' },
+                    { label: 'Orange Money (orange_money)', value: 'orange_money' },
+                    { label: 'Visa / Mastercard via Stripe (stripe)', value: 'stripe' },
+                    { label: 'PayPal via CamerPay (paypal)', value: 'paypal' },
                   ],
+                  admin: {
+                    description:
+                      'Donors can pre-select a method or choose directly on CamerPay’s hosted checkout page.',
+                  },
+                },
+                {
+                  name: 'absorbMomoFees',
+                  type: 'checkbox',
+                  label: 'NGO Absorbs Mobile Money Customer Fees',
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      'If checked, sends momo_customer_fees: false so donors are not charged extra Mobile Money fees.',
+                  },
                 },
               ],
             },

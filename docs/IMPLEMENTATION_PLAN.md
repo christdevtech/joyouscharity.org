@@ -159,14 +159,13 @@ All animations live in reusable client primitives (`src/components/motion/`) wit
 - **Visual Admin Picker (`IconPickerField` + `iconField()`):** Searchable, category-tabbed visual grid right inside Payload Admin so non-technical editors see every icon before picking.
 - **Universal Renderer & Sharing:** `<AppIcon />` renders everywhere on the frontend; `<SocialShareBar />` enables 1-click sharing of Fundraising Campaigns, Programs, and Posts across WhatsApp, Facebook, X, LinkedIn, Telegram, Email, and Copy Link.
 
-### D. CamPay (`camerpay.biz`) Payment Gateway Integration
-- **Endpoints (`src/app/api/donations/campay/`):**
-  - `POST /api/donations/campay/initiate`: Validates campaign + amount (USD or integer XAF via `DonationSettings.campay.usdToXafRate`), creates a `pending` record in `donations`, and initiates either:
-    - **Direct MTN/Orange Mobile Money USSD Push** (`POST /api/collect/`), returning status polling token; OR
-    - **Hosted Checkout Payment Link** (`POST /api/get_payment_link/`), redirecting donor to CamPay's secure Card + Mobile checkout.
-  - `GET /api/donations/campay/status?ref=...`: Verifies live status against CamPay (`GET /api/transaction/{reference}/`) and updates the `donations` record safely (never trusts client-only status).
-  - `POST /api/donations/campay/webhook`: Validates CamPay webhook signature/key, re-verifies status directly with CamPay's `/api/transaction/{reference}/` API (defense in depth), marks `donations` record `completed`, updates Campaign `amountRaised` + `donorCount`, and sends dual branded Donor Receipt + Admin Notification emails.
-- **Secrets (Cloudflare Wrangler Secrets only — never in DB/Git):** `CAMPAY_PERMANENT_TOKEN` (or `CAMPAY_APP_USERNAME` + `CAMPAY_APP_PASSWORD`) and `CAMPAY_WEBHOOK_KEY`.
+### D. CamerPay (`https://camerpay.biz/docs/`) Payment Gateway Integration
+- **Single API Base URL:** `https://camerpay.biz/api` (Sandbox vs Live controlled by the Bearer Personal Access Token `CAMERPAY_TOKEN`).
+- **Endpoints (`src/app/api/donations/camerpay/`):**
+  - `POST /api/donations/camerpay/initiate`: Validates Turnstile + campaign + amount (USD converted to integer XAF via `DonationSettings.camerpay.usdToXafRate`, enforcing `>= 350 XAF` when Stripe/PayPal or hosted choice is enabled), creates a `pending` record in `donations`, and calls `POST https://camerpay.biz/api/payment/initiate` returning `pay_url` (Hosted Checkout supporting **MTN MoMo, Orange Money, Visa/Mastercard via Stripe, and PayPal**).
+  - `GET /api/donations/camerpay/status?ref=...`: Verifies live status against CamerPay (`GET https://camerpay.biz/api/payment/{uuid}/status`, defensively parsing both flat & nested response shapes) and returns a safe receipt summary for `/donate/thank-you`.
+  - `POST /api/donations/camerpay/webhook`: Parses `application/x-www-form-urlencoded` body via `request.text()`, verifies lowercase hex **HMAC-SHA256** over `` `${uuid}|${invoice_id}|${status}|${amount}` `` against `CAMERPAY_CALLBACK_SECRET` (verified by Vitest against CamerPay's official test vector), deduplicates via `Idempotency-Key` + DB state (supporting late `recovered_from_failed=true`), re-verifies status against `/api/payment/{uuid}/status`, updates Campaign `amountRaised` + `donorCount`, and dispatches dual branded Donor Receipt + Admin Alert emails.
+- **Secrets (Cloudflare Wrangler Secrets only — never in DB/Git):** `CAMERPAY_TOKEN` and `CAMERPAY_CALLBACK_SECRET`.
 
 ### E. Crafted Header & Footer
 - **Header (`src/components/Header/`):**

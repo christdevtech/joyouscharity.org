@@ -389,3 +389,69 @@ export function buildDualVolunteerEmails(params: {
 
   return { submitter, admin }
 }
+
+/** Dual-email builder for completed Donations (CamerPay or verified manual gifts) */
+export function buildDualDonationEmails(params: {
+  donorName: string
+  donorEmail?: string
+  campaignTitle: string
+  amountDisplay: string
+  paymentMethod: string
+  reference: string
+  donorMessage?: string
+  adminDonationUrl: string
+  siteUrl?: string
+}) {
+  const submitter = buildBrandedEmail({
+    preheader: `Thank you for your generous ${params.amountDisplay} gift to ${params.campaignTitle}!`,
+    badge: 'Donation Receipt',
+    heading: `Thank you for supporting ${params.campaignTitle}!`,
+    greeting: `Dear ${params.donorName},`,
+    introParagraphs: [
+      `Your generous gift of ${params.amountDisplay} has been received and credited toward "${params.campaignTitle}". Because of you, vulnerable children, youths, widows, and persons with disabilities in Cameroon can smile brighter today.`,
+    ],
+    fields: [
+      { label: 'Receipt Reference', value: params.reference },
+      { label: 'Campaign / Fund', value: params.campaignTitle },
+      { label: 'Amount Received', value: params.amountDisplay },
+      { label: 'Payment Method', value: params.paymentMethod },
+      { label: 'Date (UTC)', value: new Date().toISOString().replace('T', ' ').slice(0, 19) },
+    ],
+    highlightBox: {
+      title: 'Official NGO Record',
+      body: `${BRAND.orgName} is a legally registered NGO in Cameroon (${BRAND.regNo}). Keep this email for your giving records.`,
+    },
+    cta: {
+      label: 'See Our Impact & Updates',
+      url: `${(params.siteUrl || 'https://joyouscharity.org').replace(/\/$/, '')}/news`,
+    },
+    outroNote: "With heartfelt gratitude — Let's Smile Together!",
+    siteUrl: params.siteUrl,
+  })
+
+  const admin = buildBrandedEmail({
+    preheader: `New ${params.amountDisplay} donation received for ${params.campaignTitle}.`,
+    badge: 'Donation Received',
+    heading: `${params.amountDisplay} donated to ${params.campaignTitle}`,
+    introParagraphs: [
+      `A verified donation has been recorded and automatically credited to the campaign progress tracker.`,
+    ],
+    fields: [
+      { label: 'Reference', value: params.reference },
+      { label: 'Donor Name', value: params.donorName },
+      ...(params.donorEmail ? [{ label: 'Donor Email', value: params.donorEmail }] : []),
+      { label: 'Campaign / Fund', value: params.campaignTitle },
+      { label: 'Amount', value: params.amountDisplay },
+      { label: 'Method', value: params.paymentMethod },
+      ...(params.donorMessage ? [{ label: 'Donor Note', value: params.donorMessage }] : []),
+    ],
+    cta: {
+      label: 'View Donation in Admin Panel',
+      url: params.adminDonationUrl,
+    },
+    siteUrl: params.siteUrl,
+  })
+
+  return { submitter, admin }
+}
+

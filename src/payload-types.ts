@@ -67,8 +67,25 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
+    pages: Page;
+    programs: Program;
+    posts: Post;
+    reports: Report;
+    categories: Category;
+    'program-categories': ProgramCategory;
+    'team-members': TeamMember;
+    partners: Partner;
+    testimonials: Testimonial;
+    donations: Donation;
+    'volunteer-applications': VolunteerApplication;
     media: Media;
+    documents: Document;
+    'application-files': ApplicationFile;
+    users: User;
+    redirects: Redirect;
+    search: Search;
+    forms: Form;
+    'form-submissions': FormSubmission;
     'payload-kv': PayloadKv;
     'payload-folders': FolderInterface;
     'payload-locked-documents': PayloadLockedDocument;
@@ -81,8 +98,25 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    programs: ProgramsSelect<false> | ProgramsSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
+    reports: ReportsSelect<false> | ReportsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    'program-categories': ProgramCategoriesSelect<false> | ProgramCategoriesSelect<true>;
+    'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
+    partners: PartnersSelect<false> | PartnersSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    donations: DonationsSelect<false> | DonationsSelect<true>;
+    'volunteer-applications': VolunteerApplicationsSelect<false> | VolunteerApplicationsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    documents: DocumentsSelect<false> | DocumentsSelect<true>;
+    'application-files': ApplicationFilesSelect<false> | ApplicationFilesSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    search: SearchSelect<false> | SearchSelect<true>;
+    forms: FormsSelect<false> | FormsSelect<true>;
+    'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -134,40 +168,304 @@ export interface UserAuthOperations {
   };
 }
 /**
- * CMS administrators, editors, and authors who manage joyouscharity.org.
+ * Build and edit any page (Home, About, Get Involved, Contact, etc.) using modular animated blocks with Live Preview.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
+ * via the `definition` "pages".
  */
-export interface User {
+export interface Page {
   id: number;
+  title: string;
   /**
-   * Full display name shown on authored posts and in the admin panel.
+   * Add, reorder, or customize sections visually. Use Live Preview on the right to see changes in real time.
    */
-  name: string;
+  layout: (
+    | {
+        variant: 'mission' | 'banner' | 'split';
+        eyebrow?: string | null;
+        headline: string;
+        subheadline?: string | null;
+        backgroundTheme?: ('merlot-aurora' | 'emerald-waves' | 'warm-mesh' | 'geometric-rings') | null;
+        heroMedia?: (number | null) | Media;
+        /**
+         * Optional second photo for overlapping collage cards on Mission Hero.
+         */
+        secondaryMedia?: (number | null) | Media;
+        ctas?:
+          | {
+              /**
+               * Pick an icon visually from the Charity, General Web, or Social Media sets.
+               */
+              icon?: string | null;
+              link: {
+                label: string;
+                /**
+                 * Use relative paths (/about, /programs) for internal pages.
+                 */
+                url: string;
+                newTab?: boolean | null;
+                appearance?: ('primary' | 'secondary' | 'outline' | 'ghost') | null;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        highlightStats?:
+          | {
+              value: string;
+              label: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'hero';
+      }
+    | {
+        eyebrow?: string | null;
+        heading: string;
+        subheading?: string | null;
+        populateBy?: ('auto' | 'selection') | null;
+        selectedCampaigns?: (number | Program)[] | null;
+        limit?: number | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'activeFundraising';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        theme?: ('merlot' | 'ivory' | 'emerald') | null;
+        stats: {
+          /**
+           * Pick an icon visually from the Charity, General Web, or Social Media sets.
+           */
+          icon?: string | null;
+          value: number;
+          prefix?: string | null;
+          suffix?: string | null;
+          label: string;
+          detail?: string | null;
+          id?: string | null;
+        }[];
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'impactStats';
+      }
+    | {
+        eyebrow?: string | null;
+        heading: string;
+        subheading?: string | null;
+        populateBy?: ('auto' | 'selection') | null;
+        selectedPrograms?: (number | Program)[] | null;
+        limit?: number | null;
+        showCategoryFilter?: boolean | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'programsGrid';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        background?: ('white' | 'ivory' | 'merlot-tint' | 'emerald-tint') | null;
+        columns: {
+          size?: ('full' | 'half' | 'twoThirds' | 'oneThird') | null;
+          /**
+           * Pick an icon visually from the Charity, General Web, or Social Media sets.
+           */
+          icon?: string | null;
+          columnTitle?: string | null;
+          richText?: {
+            root: {
+              type: string;
+              children: {
+                type: any;
+                version: number;
+                [k: string]: unknown;
+              }[];
+              direction: ('ltr' | 'rtl') | null;
+              format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+              indent: number;
+              version: number;
+            };
+            [k: string]: unknown;
+          } | null;
+          media?: (number | null) | Media;
+          enableLink?: boolean | null;
+          link?: {
+            label: string;
+            /**
+             * Use relative paths (/about, /programs) for internal pages.
+             */
+            url: string;
+            newTab?: boolean | null;
+            appearance?: ('primary' | 'secondary' | 'outline' | 'ghost') | null;
+          };
+          id?: string | null;
+        }[];
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'content';
+      }
+    | {
+        eyebrow?: string | null;
+        heading: string;
+        subheading?: string | null;
+        displayStyle?: ('cards' | 'accordion') | null;
+        items: {
+          /**
+           * Pick an icon visually from the Charity, General Web, or Social Media sets.
+           */
+          icon?: string | null;
+          title: string;
+          description: string;
+          id?: string | null;
+        }[];
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'focusAreas';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        subheading?: string | null;
+        layout?: ('mosaic' | 'grid-3' | 'masonry') | null;
+        items: {
+          media: number | Media;
+          caption?: string | null;
+          id?: string | null;
+        }[];
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'mediaGallery';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        subheading?: string | null;
+        showCamerPayCheckout?: boolean | null;
+        showManualChannels?: boolean | null;
+        showImpactTiers?: boolean | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'donationChannels';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        subheading?: string | null;
+        limit?: number | null;
+        /**
+         * Optional: restrict to a single news category.
+         */
+        filterCategory?: (number | null) | Category;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'latestNews';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        subheading?: string | null;
+        filterGroup?: ('all' | 'leadership' | 'coordinators' | 'volunteers' | 'ambassadors') | null;
+        limit?: number | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'teamGrid';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        subheading?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'partnersStrip';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        includeTeamTestimonials?: boolean | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'testimonials';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        subheading?: string | null;
+        filterType?: ('all' | 'newsletter' | 'progress-report' | 'project-proposal') | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'reportsArchive';
+      }
+    | {
+        eyebrow?: string | null;
+        heading: string;
+        items: {
+          question: string;
+          answer: string;
+          id?: string | null;
+        }[];
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'faqAccordion';
+      }
+    | {
+        eyebrow?: string | null;
+        heading: string;
+        body?: string | null;
+        theme?: ('merlot-aurora' | 'emerald-waves' | 'geometric-rings') | null;
+        buttons?:
+          | {
+              /**
+               * Pick an icon visually from the Charity, General Web, or Social Media sets.
+               */
+              icon?: string | null;
+              link: {
+                label: string;
+                /**
+                 * Use relative paths (/about, /programs) for internal pages.
+                 */
+                url: string;
+                newTab?: boolean | null;
+                appearance?: ('primary' | 'secondary' | 'outline' | 'ghost') | null;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'callToAction';
+      }
+    | {
+        eyebrow?: string | null;
+        heading?: string | null;
+        intro?: string | null;
+        /**
+         * Pick any form created in Engagement & Giving → Forms. Submissions send dual branded emails automatically.
+         */
+        form: number | Form;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'formBlock';
+      }
+  )[];
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  publishedAt?: string | null;
   /**
-   * Only Admins can change user roles. Roles are stored in the JWT for fast access checks.
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
-  roles: ('admin' | 'editor' | 'author')[];
+  generateSlug?: boolean | null;
+  slug: string;
   updatedAt: string;
   createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * Public photos and field videos stored on Cloudflare R2. Always provide clear Alt Text for accessibility and SEO.
@@ -227,6 +525,802 @@ export interface FolderInterface {
   createdAt: string;
 }
 /**
+ * Manage Joyous Charity causes AND Active Fundraising Campaigns (weekly, monthly, quarterly, or yearly goals with live progress bars and direct CamerPay donations).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "programs".
+ */
+export interface Program {
+  id: number;
+  title: string;
+  /**
+   * Visual icon displayed on cards, badges, and fundraising widgets.
+   */
+  icon?: string | null;
+  /**
+   * Concise 2–3 sentence summary shown on cards and social shares.
+   */
+  summary: string;
+  heroImage?: (number | null) | Media;
+  /**
+   * Full program story, beneficiaries, budget breakdown, and inline Lightbox photo galleries.
+   */
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Photos displayed in an interactive cluster gallery with zoom & swipe lightbox navigation.
+   */
+  gallery?:
+    | {
+        image: number | Media;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Check to feature this project in Active Fundraising showcases and allow visitors to donate directly toward its goal.
+   */
+  isFundraisingOpen?: boolean | null;
+  fundraisingCadence?: ('weekly' | 'monthly' | 'quarterly' | 'yearly' | 'one-time' | 'ongoing') | null;
+  /**
+   * Total budget needed in USD (automatically converted to XAF for CamerPay).
+   */
+  financialTarget?: number | null;
+  /**
+   * Automatically updated when verified online/offline Donations complete (can also include historical baseline).
+   */
+  amountRaised?: number | null;
+  donorCount?: number | null;
+  /**
+   * Custom quick-pick donation pills shown on this campaign (e.g. $10, $25, $50, $100).
+   */
+  presetAmountsUsd?:
+    | {
+        amount: number;
+        impactLabel?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  location?: string | null;
+  dateOfExecution?: string | null;
+  endDate?: string | null;
+  /**
+   * Optional downloadable PDF project proposal or budget sheet.
+   */
+  relatedProposal?: (number | null) | Document;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  status: 'active-fundraising' | 'ongoing' | 'upcoming' | 'completed';
+  featured?: boolean | null;
+  categories?: (number | ProgramCategory)[] | null;
+  displayOrder?: number | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Public downloadable PDF files (Newsletters, Annual/Progress Reports, Project Proposals).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  /**
+   * Clean display title for this PDF document.
+   */
+  title: string;
+  description?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Categories for Programs & Fundraising Campaigns (e.g. Education, Orphans, Disability Inclusion, Women, No to Hunger).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "program-categories".
+ */
+export interface ProgramCategory {
+  id: number;
+  title: string;
+  description?: string | null;
+  /**
+   * Pick an icon visually from the Charity, General Web, or Social Media sets.
+   */
+  icon?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Organize news stories and field updates into clear browsable topics.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  title: string;
+  description?: string | null;
+  /**
+   * Pick an icon visually from the Charity, General Web, or Social Media sets.
+   */
+  icon?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  parent?: (number | null) | Category;
+  breadcrumbs?:
+    | {
+        doc?: (number | null) | Category;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Build Contact, Partnership, or Newsletter forms. Configure destination admin emails and auto-reply wording below.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forms".
+ */
+export interface Form {
+  id: number;
+  title: string;
+  fields?:
+    | (
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            defaultValue?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'checkbox';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'country';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'email';
+          }
+        | {
+            message?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'message';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'number';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            placeholder?: string | null;
+            options?:
+              | {
+                  label: string;
+                  value: string;
+                  id?: string | null;
+                }[]
+              | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'select';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'state';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'text';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'textarea';
+          }
+      )[]
+    | null;
+  submitButtonLabel?: string | null;
+  confirmationType?: ('message' | 'redirect') | null;
+  confirmationMessage?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  redirect?: {
+    url: string;
+  };
+  emails?:
+    | {
+        emailTo?: string | null;
+        cc?: string | null;
+        bcc?: string | null;
+        replyTo?: string | null;
+        emailFrom?: string | null;
+        subject: string;
+        message?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Automatically sends a beautifully structured confirmation email to the submitter and a detailed summary email (with Reply-To) to the admin recipients below.
+   */
+  sendDualBrandedEmails?: boolean | null;
+  confirmationEmailIntro?: string | null;
+  /**
+   * Leave empty to use the Default Admin Notification Recipients from Site Settings (info@joyouscharity.org).
+   */
+  adminNotificationEmails?:
+    | {
+        email: string;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Field updates, outreach stories, and impact news. Add inline Photo Galleries inside the editor to display interactive Zoom Lightbox clusters.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  title: string;
+  /**
+   * Short summary displayed on News cards and WhatsApp/social link previews.
+   */
+  excerpt?: string | null;
+  heroImage?: (number | null) | Media;
+  /**
+   * Write your story and insert "Photo Gallery (Lightbox)" blocks anywhere to display zoomable photo clusters.
+   */
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  publishedAt?: string | null;
+  categories?: (number | Category)[] | null;
+  /**
+   * Link this story to an Active Fundraising Campaign to show a live "Support This Cause" box inside the article!
+   */
+  relatedProgram?: (number | null) | Program;
+  authors?: (number | User)[] | null;
+  featured?: boolean | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * CMS administrators, editors, and authors who manage joyouscharity.org.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Full display name shown on authored posts and in the admin panel.
+   */
+  name: string;
+  /**
+   * Only Admins can change user roles. Roles are stored in the JWT for fast access checks.
+   */
+  roles: ('admin' | 'editor' | 'author')[];
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * Downloadable Newsletters, Progress Reports, Annual Reports, and Project Proposals (supports English & French editions).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports".
+ */
+export interface Report {
+  id: number;
+  title: string;
+  documentType: 'newsletter' | 'progress-report' | 'annual-report' | 'project-proposal';
+  language: 'en' | 'fr';
+  periodLabel?: string | null;
+  edition?: string | null;
+  publishedDate?: string | null;
+  summary?: string | null;
+  /**
+   * Select or upload the PDF from Documents.
+   */
+  pdfFile: number | Document;
+  /**
+   * Optional cover thumbnail.
+   */
+  coverImage?: (number | null) | Media;
+  /**
+   * Legacy WordPress ?jet_download=<hash> value so old shared PDF links automatically redirect to this document.
+   */
+  legacyDownloadHash?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Leadership, coordinators, volunteers, and international ambassadors. Each person gets a full profile page at /team/<slug>.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  name: string;
+  position: string;
+  group: 'leadership' | 'coordinators' | 'volunteers' | 'ambassadors';
+  location?: string | null;
+  photo?: (number | null) | Media;
+  qualifications?: string | null;
+  /**
+   * Short biography shown on the member profile page.
+   */
+  bio?: string | null;
+  /**
+   * Personal quote or reflection about Joyous Charity. Check "Feature as Testimonial" in the sidebar to include it in testimonial carousels.
+   */
+  testimonial?: string | null;
+  website?: string | null;
+  /**
+   * Optional public contact phone.
+   */
+  phone?: string | null;
+  featureAsTestimonial?: boolean | null;
+  /**
+   * Lower numbers appear first (e.g. 1 for Founder).
+   */
+  displayOrder?: number | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Partner organizations, international NGOs, and sponsors featured across the site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners".
+ */
+export interface Partner {
+  id: number;
+  name: string;
+  logo?: (number | null) | Media;
+  website?: string | null;
+  partnerType?: ('ngo' | 'mission' | 'institutional' | 'sponsor') | null;
+  description?: string | null;
+  displayOrder?: number | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Voices from beneficiaries, donors, partners, and community leaders.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: number;
+  quote: string;
+  authorName: string;
+  authorRole?: string | null;
+  avatar?: (number | null) | Media;
+  featured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Complete ledger of online CamerPay (camerpay.biz) donations AND manually recorded offline/bank/MoMo gifts. Marking a donation as "Completed" automatically updates the linked Fundraising Campaign progress bar and sends receipt emails.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donations".
+ */
+export interface Donation {
+  id: number;
+  /**
+   * Unique internal receipt reference (e.g. JCO-DON-...).
+   */
+  reference: string;
+  /**
+   * CamerPay transaction UUID / PayPal / Bank reference.
+   */
+  externalReference?: string | null;
+  /**
+   * Leave blank for General Humanitarian Fund, or pick a specific fundraising campaign.
+   */
+  campaign?: (number | null) | Program;
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'refunded';
+  donorName: string;
+  donorEmail?: string | null;
+  donorPhone?: string | null;
+  amountUsd: number;
+  amountXaf?: number | null;
+  currency: 'USD' | 'XAF';
+  paymentMethod:
+    | 'camerpay-hosted'
+    | 'camerpay-mtn'
+    | 'camerpay-orange'
+    | 'camerpay-stripe'
+    | 'camerpay-paypal'
+    | 'paypal'
+    | 'worldremit'
+    | 'mtn-momo-manual'
+    | 'bank-transfer'
+    | 'offline-cash';
+  /**
+   * Flagged automatically for CamerPay sandbox transactions.
+   */
+  isSandbox?: boolean | null;
+  /**
+   * Last processed CamerPay Idempotency-Key header for deduplication.
+   */
+  webhookIdempotencyKey?: string | null;
+  donorMessage?: string | null;
+  isAnonymous?: boolean | null;
+  /**
+   * Automatically checked once donor receipt & admin emails are sent.
+   */
+  receiptSent?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Applications submitted via the Volunteer & Membership form. Uploaded Photos and CVs live in the private R2 bucket (Application Files) and are never public.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteer-applications".
+ */
+export interface VolunteerApplication {
+  id: number;
+  reviewStatus: 'new' | 'reviewing' | 'approved' | 'waitlisted' | 'archived';
+  /**
+   * Private team notes (never visible to applicants).
+   */
+  internalNotes?: string | null;
+  fullName: string;
+  email: string;
+  phone: string;
+  country: string;
+  address?: string | null;
+  age?: number | null;
+  sex?: ('male' | 'female' | 'unspecified') | null;
+  maritalStatus?: ('single' | 'married' | 'divorced' | 'widowed') | null;
+  highestQualification?: string | null;
+  volunteerArea:
+    | 'Accountant'
+    | 'Agricultural Expert'
+    | 'Auditor'
+    | 'Brand Ambassador'
+    | 'Counselor / Psychologist'
+    | 'Educationist / Teacher'
+    | 'Facilitator'
+    | 'Fundraising Manager'
+    | 'General Event Organizer'
+    | 'Grant Writer'
+    | 'Medical Practitioner'
+    | 'Missionary / Prayer & Gospel Minister'
+    | 'News Reporter / Writer'
+    | 'Office Administrator'
+    | 'Personality Developer'
+    | 'Project Writer'
+    | 'Outreach Manager'
+    | 'Recruitment Officer'
+    | 'Researcher & Social Media Expert'
+    | 'Solicitor / Legal Advisor'
+    | 'Survey & Evaluation Personnel'
+    | 'Trainer / Mentor'
+    | 'Video & Picture Editor';
+  motivation: string;
+  hasPriorNgoExperience?: boolean | null;
+  previousNgoName?: string | null;
+  previousNgoRole?: string | null;
+  statementOnJoyousCharity?: string | null;
+  isLeaderElsewhere?: boolean | null;
+  referralSource?: string | null;
+  agreedToRules: boolean;
+  photoFile?: (number | null) | ApplicationFile;
+  cvFile?: (number | null) | ApplicationFile;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * PRIVATE bucket (R2_PRIVATE) for Volunteer CVs and Applicant Photos. Accessible only to logged-in Admins and Editors.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "application-files".
+ */
+export interface ApplicationFile {
+  id: number;
+  /**
+   * Applicant name & file purpose (e.g. Jane Doe — CV).
+   */
+  applicantLabel: string;
+  fileKind: 'cv' | 'photo' | 'other';
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * Manage permanent URL redirects without touching code. Old WordPress links are preserved automatically.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  from: string;
+  to?: {
+    type?: ('reference' | 'custom') | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'programs';
+          value: number | Program;
+        } | null)
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'reports';
+          value: number | Report;
+        } | null)
+      | ({
+          relationTo: 'team-members';
+          value: number | TeamMember;
+        } | null);
+    url?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Auto-synced search index powering the site-wide Ctrl+K search bar.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search".
+ */
+export interface Search {
+  id: number;
+  title?: string | null;
+  priority?: number | null;
+  doc:
+    | {
+        relationTo: 'pages';
+        value: number | Page;
+      }
+    | {
+        relationTo: 'programs';
+        value: number | Program;
+      }
+    | {
+        relationTo: 'posts';
+        value: number | Post;
+      }
+    | {
+        relationTo: 'reports';
+        value: number | Report;
+      }
+    | {
+        relationTo: 'team-members';
+        value: number | TeamMember;
+      };
+  slug?: string | null;
+  excerpt?: string | null;
+  categoryLabel?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * All messages submitted through website forms (Contact, Partnerships, Newsletter).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions".
+ */
+export interface FormSubmission {
+  id: number;
+  form: number | Form;
+  submissionData?:
+    | {
+        field: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -251,12 +1345,80 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'programs';
+        value: number | Program;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'reports';
+        value: number | Report;
+      } | null)
+    | ({
+        relationTo: 'categories';
+        value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'program-categories';
+        value: number | ProgramCategory;
+      } | null)
+    | ({
+        relationTo: 'team-members';
+        value: number | TeamMember;
+      } | null)
+    | ({
+        relationTo: 'partners';
+        value: number | Partner;
+      } | null)
+    | ({
+        relationTo: 'testimonials';
+        value: number | Testimonial;
+      } | null)
+    | ({
+        relationTo: 'donations';
+        value: number | Donation;
+      } | null)
+    | ({
+        relationTo: 'volunteer-applications';
+        value: number | VolunteerApplication;
       } | null)
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'documents';
+        value: number | Document;
+      } | null)
+    | ({
+        relationTo: 'application-files';
+        value: number | ApplicationFile;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'search';
+        value: number | Search;
+      } | null)
+    | ({
+        relationTo: 'forms';
+        value: number | Form;
+      } | null)
+    | ({
+        relationTo: 'form-submissions';
+        value: number | FormSubmission;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -306,6 +1468,579 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  layout?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              variant?: T;
+              eyebrow?: T;
+              headline?: T;
+              subheadline?: T;
+              backgroundTheme?: T;
+              heroMedia?: T;
+              secondaryMedia?: T;
+              ctas?:
+                | T
+                | {
+                    icon?: T;
+                    link?:
+                      | T
+                      | {
+                          label?: T;
+                          url?: T;
+                          newTab?: T;
+                          appearance?: T;
+                        };
+                    id?: T;
+                  };
+              highlightStats?:
+                | T
+                | {
+                    value?: T;
+                    label?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        activeFundraising?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              populateBy?: T;
+              selectedCampaigns?: T;
+              limit?: T;
+              id?: T;
+              blockName?: T;
+            };
+        impactStats?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              theme?: T;
+              stats?:
+                | T
+                | {
+                    icon?: T;
+                    value?: T;
+                    prefix?: T;
+                    suffix?: T;
+                    label?: T;
+                    detail?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        programsGrid?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              populateBy?: T;
+              selectedPrograms?: T;
+              limit?: T;
+              showCategoryFilter?: T;
+              id?: T;
+              blockName?: T;
+            };
+        content?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              background?: T;
+              columns?:
+                | T
+                | {
+                    size?: T;
+                    icon?: T;
+                    columnTitle?: T;
+                    richText?: T;
+                    media?: T;
+                    enableLink?: T;
+                    link?:
+                      | T
+                      | {
+                          label?: T;
+                          url?: T;
+                          newTab?: T;
+                          appearance?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        focusAreas?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              displayStyle?: T;
+              items?:
+                | T
+                | {
+                    icon?: T;
+                    title?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        mediaGallery?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              layout?: T;
+              items?:
+                | T
+                | {
+                    media?: T;
+                    caption?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        donationChannels?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              showCamerPayCheckout?: T;
+              showManualChannels?: T;
+              showImpactTiers?: T;
+              id?: T;
+              blockName?: T;
+            };
+        latestNews?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              limit?: T;
+              filterCategory?: T;
+              id?: T;
+              blockName?: T;
+            };
+        teamGrid?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              filterGroup?: T;
+              limit?: T;
+              id?: T;
+              blockName?: T;
+            };
+        partnersStrip?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              id?: T;
+              blockName?: T;
+            };
+        testimonials?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              includeTeamTestimonials?: T;
+              id?: T;
+              blockName?: T;
+            };
+        reportsArchive?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subheading?: T;
+              filterType?: T;
+              id?: T;
+              blockName?: T;
+            };
+        faqAccordion?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              items?:
+                | T
+                | {
+                    question?: T;
+                    answer?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        callToAction?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              body?: T;
+              theme?: T;
+              buttons?:
+                | T
+                | {
+                    icon?: T;
+                    link?:
+                      | T
+                      | {
+                          label?: T;
+                          url?: T;
+                          newTab?: T;
+                          appearance?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        formBlock?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              intro?: T;
+              form?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+      };
+  publishedAt?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "programs_select".
+ */
+export interface ProgramsSelect<T extends boolean = true> {
+  title?: T;
+  icon?: T;
+  summary?: T;
+  heroImage?: T;
+  content?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
+  isFundraisingOpen?: T;
+  fundraisingCadence?: T;
+  financialTarget?: T;
+  amountRaised?: T;
+  donorCount?: T;
+  presetAmountsUsd?:
+    | T
+    | {
+        amount?: T;
+        impactLabel?: T;
+        id?: T;
+      };
+  location?: T;
+  dateOfExecution?: T;
+  endDate?: T;
+  relatedProposal?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+      };
+  status?: T;
+  featured?: T;
+  categories?: T;
+  displayOrder?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  title?: T;
+  excerpt?: T;
+  heroImage?: T;
+  content?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+      };
+  publishedAt?: T;
+  categories?: T;
+  relatedProgram?: T;
+  authors?: T;
+  featured?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports_select".
+ */
+export interface ReportsSelect<T extends boolean = true> {
+  title?: T;
+  documentType?: T;
+  language?: T;
+  periodLabel?: T;
+  edition?: T;
+  publishedDate?: T;
+  summary?: T;
+  pdfFile?: T;
+  coverImage?: T;
+  legacyDownloadHash?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  icon?: T;
+  generateSlug?: T;
+  slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "program-categories_select".
+ */
+export interface ProgramCategoriesSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  icon?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members_select".
+ */
+export interface TeamMembersSelect<T extends boolean = true> {
+  name?: T;
+  position?: T;
+  group?: T;
+  location?: T;
+  photo?: T;
+  qualifications?: T;
+  bio?: T;
+  testimonial?: T;
+  website?: T;
+  phone?: T;
+  featureAsTestimonial?: T;
+  displayOrder?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners_select".
+ */
+export interface PartnersSelect<T extends boolean = true> {
+  name?: T;
+  logo?: T;
+  website?: T;
+  partnerType?: T;
+  description?: T;
+  displayOrder?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  quote?: T;
+  authorName?: T;
+  authorRole?: T;
+  avatar?: T;
+  featured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donations_select".
+ */
+export interface DonationsSelect<T extends boolean = true> {
+  reference?: T;
+  externalReference?: T;
+  campaign?: T;
+  status?: T;
+  donorName?: T;
+  donorEmail?: T;
+  donorPhone?: T;
+  amountUsd?: T;
+  amountXaf?: T;
+  currency?: T;
+  paymentMethod?: T;
+  isSandbox?: T;
+  webhookIdempotencyKey?: T;
+  donorMessage?: T;
+  isAnonymous?: T;
+  receiptSent?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteer-applications_select".
+ */
+export interface VolunteerApplicationsSelect<T extends boolean = true> {
+  reviewStatus?: T;
+  internalNotes?: T;
+  fullName?: T;
+  email?: T;
+  phone?: T;
+  country?: T;
+  address?: T;
+  age?: T;
+  sex?: T;
+  maritalStatus?: T;
+  highestQualification?: T;
+  volunteerArea?: T;
+  motivation?: T;
+  hasPriorNgoExperience?: T;
+  previousNgoName?: T;
+  previousNgoRole?: T;
+  statementOnJoyousCharity?: T;
+  isLeaderElsewhere?: T;
+  referralSource?: T;
+  agreedToRules?: T;
+  photoFile?: T;
+  cvFile?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  caption?: T;
+  showInPublicGallery?: T;
+  galleryCategory?: T;
+  _objectKey?: T;
+  folder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "application-files_select".
+ */
+export interface ApplicationFilesSelect<T extends boolean = true> {
+  applicantLabel?: T;
+  fileKind?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -331,24 +2066,191 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
+ * via the `definition` "redirects_select".
  */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  caption?: T;
-  showInPublicGallery?: T;
-  galleryCategory?: T;
-  _objectKey?: T;
-  folder?: T;
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  to?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search_select".
+ */
+export interface SearchSelect<T extends boolean = true> {
+  title?: T;
+  priority?: T;
+  doc?: T;
+  slug?: T;
+  excerpt?: T;
+  categoryLabel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forms_select".
+ */
+export interface FormsSelect<T extends boolean = true> {
+  title?: T;
+  fields?:
+    | T
+    | {
+        checkbox?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              defaultValue?: T;
+              id?: T;
+              blockName?: T;
+            };
+        country?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
+        email?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
+        message?:
+          | T
+          | {
+              message?: T;
+              id?: T;
+              blockName?: T;
+            };
+        number?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
+        select?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              placeholder?: T;
+              options?:
+                | T
+                | {
+                    label?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
+        state?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
+        text?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
+        textarea?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  submitButtonLabel?: T;
+  confirmationType?: T;
+  confirmationMessage?: T;
+  redirect?:
+    | T
+    | {
+        url?: T;
+      };
+  emails?:
+    | T
+    | {
+        emailTo?: T;
+        cc?: T;
+        bcc?: T;
+        replyTo?: T;
+        emailFrom?: T;
+        subject?: T;
+        message?: T;
+        id?: T;
+      };
+  sendDualBrandedEmails?: T;
+  confirmationEmailIntro?: T;
+  adminNotificationEmails?:
+    | T
+    | {
+        email?: T;
+        label?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions_select".
+ */
+export interface FormSubmissionsSelect<T extends boolean = true> {
+  form?: T;
+  submissionData?:
+    | T
+    | {
+        field?: T;
+        value?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -528,18 +2430,30 @@ export interface DonationSetting {
       }[]
     | null;
   /**
-   * Online MTN Mobile Money, Orange Money, and Card donations powered by CamPay (camerpay.biz). API keys and webhook secrets are stored safely in Cloudflare Worker Secrets (CAMPAY_PERMANENT_TOKEN / CAMPAY_WEBHOOK_KEY), never in the database.
+   * Online MTN MoMo, Orange Money, Visa/Mastercard (Stripe), and PayPal donations powered by CamerPay (https://camerpay.biz/docs/). API Bearer Token (CAMERPAY_TOKEN) and Webhook Secret (CAMERPAY_CALLBACK_SECRET) are stored safely in Cloudflare Worker Secrets — never in the database.
    */
-  campay?: {
+  camerpay?: {
     enabled?: boolean | null;
-    environment?: ('demo' | 'live') | null;
     /**
-     * Used to convert USD donation tiers into integer XAF amounts for CamPay mobile money checkout.
+     * CamerPay uses https://camerpay.biz/api for both modes; ensure CAMERPAY_TOKEN matches this mode.
+     */
+    mode?: ('sandbox' | 'live') | null;
+    /**
+     * CamerPay processes amounts in integer XAF. USD gifts are converted using this rate before checkout.
      */
     usdToXafRate?: number | null;
+    /**
+     * Must be at least 350 XAF when Stripe (Cards) or PayPal are enabled on CamerPay hosted checkout.
+     */
     minimumAmountXaf?: number | null;
-    enableDirectMobilePush?: boolean | null;
-    enableHostedCheckout?: boolean | null;
+    /**
+     * Donors can pre-select a method or choose directly on CamerPay’s hosted checkout page.
+     */
+    enabledMethods?: ('mtn_momo' | 'orange_money' | 'stripe' | 'paypal')[] | null;
+    /**
+     * If checked, sends momo_customer_fees: false so donors are not charged extra Mobile Money fees.
+     */
+    absorbMomoFees?: boolean | null;
   };
   paypal?: {
     enabled?: boolean | null;
@@ -770,15 +2684,15 @@ export interface DonationSettingsSelect<T extends boolean = true> {
         featured?: T;
         id?: T;
       };
-  campay?:
+  camerpay?:
     | T
     | {
         enabled?: T;
-        environment?: T;
+        mode?: T;
         usdToXafRate?: T;
         minimumAmountXaf?: T;
-        enableDirectMobilePush?: T;
-        enableHostedCheckout?: T;
+        enabledMethods?: T;
+        absorbMomoFees?: T;
       };
   paypal?:
     | T
