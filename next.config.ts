@@ -1,3 +1,4 @@
+import path from 'path'
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
 
@@ -40,6 +41,15 @@ const nextConfig: NextConfig = {
       '.cjs': ['.cts', '.cjs'],
       '.js': ['.ts', '.tsx', '.js', '.jsx'],
       '.mjs': ['.mts', '.mjs'],
+    }
+
+    // Ensure Payload plugins (e.g. @payloadcms/plugin-seo) share the exact same
+    // @payloadcms/ui React Context instances as Payload Admin RootLayout.
+    webpackConfig.resolve.alias = {
+      ...webpackConfig.resolve.alias,
+      '@payloadcms/ui$': path.resolve(process.cwd(), 'node_modules/@payloadcms/ui/dist/exports/client/index.js'),
+      '@payloadcms/ui/shared$': path.resolve(process.cwd(), 'node_modules/@payloadcms/ui/dist/exports/shared/index.js'),
+      '@payloadcms/ui/rsc$': path.resolve(process.cwd(), 'node_modules/@payloadcms/ui/dist/exports/rsc/index.js'),
     }
 
     return webpackConfig

@@ -332,4 +332,18 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
       },
     },
   }),
+
+  // 8. Disable document locking on Cloudflare D1 to avoid SQLite's 100-variable bind limit
+  //    (Payload's polymorphic payload_locked_documents query binds collections x page_limit params > 100)
+  (incomingConfig) => ({
+    ...incomingConfig,
+    collections: (incomingConfig.collections || []).map((col) => ({
+      ...col,
+      lockDocuments: false,
+    })),
+    globals: (incomingConfig.globals || []).map((glob) => ({
+      ...glob,
+      lockDocuments: false,
+    })),
+  }),
 ]
