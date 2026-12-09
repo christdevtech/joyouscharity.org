@@ -104,6 +104,7 @@ export const SiteHeader: React.FC<{
   const pathname = usePathname()
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
@@ -165,6 +166,21 @@ export const SiteHeader: React.FC<{
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  // Lock body scroll & close mobile slide-out drawer on Escape
+  useEffect(() => {
+    if (!mobileOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false)
+    }
+    document.addEventListener('keydown', onEscape)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.removeEventListener('keydown', onEscape)
+    }
+  }, [mobileOpen])
 
   // Ctrl+K / Cmd+K global search shortcut
   useEffect(() => {
@@ -404,7 +420,7 @@ export const SiteHeader: React.FC<{
               {showDonate && (
                 <Link
                   href={donateUrl}
-                  className="btn-shimmer inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#A20019] to-[#c8102e] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-[#A20019]/25 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#A20019]/35"
+                  className="btn-shimmer hidden items-center gap-2 rounded-full bg-gradient-to-r from-[#A20019] to-[#c8102e] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-[#A20019]/25 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#A20019]/35 md:inline-flex"
                 >
                   <AppIcon name="hand-heart" size={16} />
                   <span>{donateLabel}</span>
@@ -416,53 +432,200 @@ export const SiteHeader: React.FC<{
                 type="button"
                 onClick={() => setMobileOpen((prev) => !prev)}
                 aria-label="Toggle navigation menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-[#18141A] lg:hidden"
+                aria-expanded={mobileOpen}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-[#18141A] transition hover:border-[#A20019]/40 hover:text-[#A20019] lg:hidden"
               >
                 {mobileOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
             </div>
           </div>
         </div>
-
-        {/* Mobile Slide-Down Drawer */}
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden border-b border-neutral-200 bg-white shadow-xl lg:hidden"
-            >
-              <nav className="mx-auto max-w-7xl space-y-1 px-4 py-4">
-                {navItems.map((item) => (
-                  <div key={item.label} className="rounded-xl border border-neutral-100 p-2">
-                    <Link
-                      href={item.url}
-                      className="block rounded-lg px-3 py-2 font-display text-base font-bold text-[#18141A] hover:text-[#A20019]"
-                    >
-                      {item.label}
-                    </Link>
-                    {item.subLinks.length > 0 && (
-                      <div className="mt-1 space-y-1 pl-3">
-                        {item.subLinks.map((sub) => (
-                          <Link
-                            key={sub.url + sub.label}
-                            href={sub.url}
-                            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-neutral-600 hover:bg-[#FAF8F5] hover:text-[#A20019]"
-                          >
-                            <AppIcon name={sub.icon || 'arrow-right'} size={15} className="text-[#A20019]" />
-                            <span>{sub.label}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </header>
+
+      {/* Mobile Scrollable Slide-Out Drawer with Collapsible Dropdowns */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            {/* Backdrop Scrim */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileOpen(false)}
+              aria-hidden="true"
+              className="fixed inset-0 z-[65] bg-black/55 backdrop-blur-[2px] lg:hidden"
+            />
+
+            {/* Slide-Out Panel */}
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile Navigation"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+              className="fixed inset-y-0 right-0 z-[70] flex w-[86vw] max-w-sm flex-col bg-white shadow-2xl lg:hidden"
+            >
+              {/* Drawer Header */}
+              <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 bg-[#FAF8F5] px-5 py-4">
+                <Link
+                  href="/"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5"
+                >
+                  <BrandMark media={siteSettings?.logo} alt={orgName} size={36} className="h-9 w-9 shrink-0" />
+                  <div className="leading-tight">
+                    <div className="font-display text-sm font-extrabold text-[#18141A]">{orgName}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#0E7C4B]">
+                      {slogan}
+                    </div>
+                  </div>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-[#18141A] hover:border-[#A20019] hover:text-[#A20019]"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Independently Scrollable Navigation List */}
+              <nav aria-label="Mobile Primary" className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+                <div className="space-y-1.5">
+                  {navItems.map((item) => {
+                    const hasDropdown = item.subLinks.length > 0
+                    const isExpanded = openMobileGroup === item.label
+                    const isActive =
+                      pathname === item.url || (item.url !== '/' && pathname?.startsWith(item.url))
+
+                    if (!hasDropdown) {
+                      return (
+                        <Link
+                          key={item.label}
+                          href={item.url}
+                          target={item.newTab ? '_blank' : undefined}
+                          onClick={() => setMobileOpen(false)}
+                          className={cn(
+                            'flex items-center justify-between rounded-xl px-4 py-3 font-display text-base font-bold transition',
+                            isActive
+                              ? 'bg-[#FDF2F4] text-[#A20019]'
+                              : 'text-[#18141A] hover:bg-[#FAF8F5] hover:text-[#A20019]',
+                          )}
+                        >
+                          <span>{item.label}</span>
+                        </Link>
+                      )
+                    }
+
+                    return (
+                      <div
+                        key={item.label}
+                        className="overflow-hidden rounded-xl border border-neutral-200/80 bg-white"
+                      >
+                        <div className="flex items-center">
+                          <Link
+                            href={item.url}
+                            target={item.newTab ? '_blank' : undefined}
+                            onClick={() => setMobileOpen(false)}
+                            className={cn(
+                              'flex-1 px-4 py-3 font-display text-base font-bold transition',
+                              isActive ? 'text-[#A20019]' : 'text-[#18141A] hover:text-[#A20019]',
+                            )}
+                          >
+                            {item.label}
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenMobileGroup((prev) => (prev === item.label ? null : item.label))
+                            }
+                            aria-expanded={isExpanded}
+                            aria-label={`Toggle ${item.label} submenu`}
+                            className="flex h-11 w-11 shrink-0 items-center justify-center border-l border-neutral-100 text-neutral-600 transition hover:bg-[#FAF8F5] hover:text-[#A20019]"
+                          >
+                            <ChevronDown
+                              size={18}
+                              className={cn(
+                                'transition-transform duration-200',
+                                isExpanded && 'rotate-180 text-[#A20019]',
+                              )}
+                            />
+                          </button>
+                        </div>
+
+                        <AnimatePresence initial={false}>
+                          {isExpanded && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="overflow-hidden border-t border-neutral-100 bg-[#FAF8F5]/70"
+                            >
+                              <div className="space-y-1 p-2">
+                                {item.subLinks.map((sub) => (
+                                  <Link
+                                    key={sub.url + sub.label}
+                                    href={sub.url}
+                                    target={sub.newTab ? '_blank' : undefined}
+                                    onClick={() => setMobileOpen(false)}
+                                    className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-sm transition hover:bg-white"
+                                  >
+                                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#A20019]">
+                                      <AppIcon name={sub.icon || 'arrow-right'} size={14} />
+                                    </span>
+                                    <span className="min-w-0">
+                                      <span className="block font-display text-sm font-bold text-[#18141A]">
+                                        {sub.label}
+                                      </span>
+                                      {sub.description && (
+                                        <span className="mt-0.5 block text-xs leading-snug text-neutral-500">
+                                          {sub.description}
+                                        </span>
+                                      )}
+                                    </span>
+                                  </Link>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )
+                  })}
+                </div>
+              </nav>
+
+              {/* Drawer Footer Quick Actions */}
+              <div className="shrink-0 space-y-2 border-t border-neutral-200 bg-[#FAF8F5] p-4">
+                {showDonate && (
+                  <Link
+                    href={donateUrl}
+                    onClick={() => setMobileOpen(false)}
+                    className="btn-shimmer flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#A20019] to-[#c8102e] py-3 text-sm font-bold text-white shadow-md"
+                  >
+                    <AppIcon name="hand-heart" size={16} />
+                    <span>{donateLabel}</span>
+                  </Link>
+                )}
+                <a
+                  href={`https://wa.me/${whatsapp}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-bold text-[#0E7C4B]"
+                >
+                  <AppIcon name="social-whatsapp" size={16} />
+                  <span>Chat With Us on WhatsApp</span>
+                </a>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Sticky Mobile Quick Action Dock (Donate + WhatsApp) */}
       <div className="fixed right-3 bottom-3 left-3 z-40 flex items-center gap-2 rounded-2xl border border-white/20 bg-[#18141A]/92 p-2 shadow-2xl backdrop-blur-lg md:hidden">

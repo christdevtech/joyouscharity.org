@@ -8,6 +8,7 @@ import { ClusterGallery } from '@/components/Gallery/ClusterGallery'
 import type { GalleryMediaItem } from '@/components/Gallery/LightboxModal'
 import { HeroSlideshow, type HeroSlideItem } from '@/components/Hero/HeroSlideshow'
 import { TestimonialsSlider } from '@/components/Testimonials/TestimonialsSlider'
+import { TeamMemberCard } from '@/components/Team/TeamMemberCard'
 import { CampaignCard } from '@/components/Fundraising/CampaignCard'
 import { CamerPayDonateWidget } from '@/components/Donations/CamerPayDonateWidget'
 import { ManualDonationChannels } from '@/components/Donations/ManualDonationChannels'
@@ -1010,41 +1011,12 @@ export const RenderBlocks: React.FC<{
               if (members.length === 0) return null
 
               const renderMemberCards = (list: typeof members) => (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  {list.map((m, mIdx) => {
-                    const photo = getMediaUrl(m.photo)
-                    return (
-                      <Reveal key={m.id} delay={(mIdx % 4) * 0.05}>
-                        <Link
-                          href={`/team/${m.slug}`}
-                          className="group flex h-full flex-col overflow-hidden rounded-3xl border border-neutral-200/80 bg-white p-5 text-center shadow-sm transition hover:-translate-y-1 hover:border-[#A20019]/30 hover:shadow-xl"
-                        >
-                          <div className="mx-auto h-28 w-28 overflow-hidden rounded-full ring-4 ring-[#FDF2F4]">
-                            {photo ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={photo.url}
-                                alt={photo.alt}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-[#FDF2F4] text-[#A20019]">
-                                <AppIcon name="users" size={34} />
-                              </div>
-                            )}
-                          </div>
-                          <h3 className="mt-4 font-display text-base font-extrabold text-[#18141A] group-hover:text-[#A20019]">
-                            {m.name}
-                          </h3>
-                          <p className="mt-1 text-xs font-semibold text-[#0E7C4B]">{m.position}</p>
-                          {m.location && (
-                            <p className="mt-1 text-[11px] text-neutral-500">{m.location}</p>
-                          )}
-                        </Link>
-                      </Reveal>
-                    )
-                  })}
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {list.map((m, mIdx) => (
+                    <Reveal key={m.id} delay={(mIdx % 4) * 0.05}>
+                      <TeamMemberCard member={m} />
+                    </Reveal>
+                  ))}
                 </div>
               )
 

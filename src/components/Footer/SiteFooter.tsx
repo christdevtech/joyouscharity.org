@@ -104,14 +104,16 @@ export const SiteFooter: React.FC<{
 
   const legalLinks =
     footer?.legalLinks && footer.legalLinks.length > 0
-      ? footer.legalLinks.map((l) => ({
-          label: l.link?.label || 'Link',
-          url: l.link?.url || '/',
-        }))
+      ? footer.legalLinks
+          .map((l) => ({
+            label: l.link?.label || 'Link',
+            url: l.link?.url || '/',
+          }))
+          .filter((l) => l.url !== '/admin')
       : [
           { label: 'Transparency Reports', url: '/reports' },
           { label: 'Contact', url: '/contact' },
-          { label: 'Staff CMS Login', url: '/admin' },
+          { label: 'Sitemap', url: '/sitemap.xml' },
         ]
 
   return (
@@ -314,11 +316,6 @@ export const SiteFooter: React.FC<{
                 {l.label}
               </Link>
             ))}
-            {!legalLinks.some((l) => l.url === '/admin') && (
-              <Link href="/admin" className="hover:text-white">
-                Staff CMS Login
-              </Link>
-            )}
           </div>
         </div>
         </div>
