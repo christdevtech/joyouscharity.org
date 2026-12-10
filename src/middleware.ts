@@ -9,7 +9,13 @@ import { resolveLegacyRedirect } from '@/lib/redirects/legacyRedirects'
  * Kept as Edge `middleware.ts` for full `@opennextjs/cloudflare` compatibility.
  */
 export function middleware(request: NextRequest) {
-  const { pathname, searchParams } = request.nextUrl
+  const { hostname, pathname, search, searchParams } = request.nextUrl
+
+  // Canonicalize www.joyouscharity.org -> https://joyouscharity.org (301)
+  if (hostname === 'www.joyouscharity.org' && !pathname.startsWith('/api/donations/camerpay/webhook')) {
+    const canonical = new URL(`https://joyouscharity.org${pathname}${search}`)
+    return NextResponse.redirect(canonical, 301)
+  }
 
   // Skip Next.js internals, Payload Admin, and API endpoints
   if (
