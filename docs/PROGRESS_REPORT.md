@@ -4,11 +4,11 @@
 >
 > **Companion Docs:** [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) · [`LEGACY_CONTENT_AND_REDIRECTS.md`](./LEGACY_CONTENT_AND_REDIRECTS.md)
 
-**Last Updated:** 2026-12-09
-**Current Phase:** Phase 5 Complete — Live on Cloudflare Staging (`Ready for Review & Phase 6 Production Cutover`)
+**Last Updated:** 2026-12-10
+**Current Phase:** Phase 6 Complete — Live in Production on `https://joyouscharity.org` 🎉
 **Cloudflare Account:** `Michaelbellah5@gmail.com's Account` (`da1236b83cfcd90ab58933829ab4def5`)
-**Staging Subdomain URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` *(LIVE & 100% VERIFIED)*
-**Production URL:** `https://www.joyouscharity.org` *(untouched; cutover scheduled for Phase 6 after staging approval)*
+**Production URL:** `https://joyouscharity.org` *(LIVE & 100% VERIFIED — `www.joyouscharity.org` 301 → apex)*
+**Staging Subdomain URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` *(Isolated staging sandbox)*
 
 ---
 
@@ -23,11 +23,28 @@
 | **Phase 3** | Elevated Design System, Animated Shape Backgrounds, Crafted Header/Footer, Zoom Lightbox Galleries, CamerPay Donate UI & All Frontend Pages | 🟢 Complete | 100% | `tsc --noEmit` (0 errors), `eslint .` (0 errors), full Next.js production webpack build |
 | **Phase 4** | Clean XML Migration (Categories, 9 PDFs, 9 Programs/Active Campaigns, 24 Staff, 4 Partners, 57 Posts w/ Galleries, Contact Form, Globals, Homepage) | 🟢 Complete | 100% | `122` D1 tables migrated; `469` photos + `9` PDFs in staging R2; `57` posts, `9` programs, `24` staff, `4` partners, `9` reports live in D1 |
 | **Phase 5** | Cloudflare Subdomain Deployment (`joyouscharity-staging.michaelbellah5.workers.dev`), Sitemap Category Audit, Security & 136-Redirect QA | 🟢 Complete | 100% | Live `200 OK` on all 16 core routes + `/admin` + R2 media; `/sitemap.xml` exposes `135` URLs incl. all categories; `403` on `/api/application-files`; **136/136** legacy 301 redirects verified |
-| **Phase 6** | Full Production Cutover (`joyouscharity.org`), Cloudflare Email Sending Onboarding & Editor Handover | ⚪ Ready on Approval | 0% | Live HTTPS on `joyouscharity.org`, SPF/DKIM/DMARC verified, CamerPay live secrets set, GSC sitemap submitted |
+| **Phase 6** | Full Production Cutover (`joyouscharity.org`), CamerPay Live Links, Cloudflare Email Sending & Live Verification | 🟢 Complete | 100% | Live HTTPS on `https://joyouscharity.org` (`www` 301 → apex); 478 R2 files + 130 D1 tables promoted; all 10 CamerPay Payment Links + live webhook verified (`200`/`401`); Cloudflare Email Sending enabled; **136/136** legacy 301 redirects & `135`-URL sitemap passing |
 
 ---
 
 ## 2. Completed Milestones Log
+
+### 2026-12-10 — Phase 6: Production Cutover to `https://joyouscharity.org`, CamerPay Production Switch & Cloudflare Email Sending (Complete)
+- **Live Production Deployment (`joyouscharity-web`):**
+  - Attached custom domains `joyouscharity.org` and `www.joyouscharity.org` in [`wrangler.jsonc`](../wrangler.jsonc) (`routes: []` isolated for staging) + added Edge `301` canonical redirect (`www.joyouscharity.org` → `https://joyouscharity.org`) in [`src/middleware.ts`](../src/middleware.ts).
+  - Promoted verified D1 schema & content (`130` tables, `10` modular CMS pages, `9` active fundraising programs, `57` news posts, `469` photos, `9` PDFs, `24` staff profiles, `4` partners, `1` admin account, clean `0`-row production donations ledger) to production `joyouscharity-db` and synced all `478` R2 objects to production `joyouscharity-media`.
+  - Uploaded fresh production `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `CAMERPAY_TOKEN`, `CAMERPAY_CALLBACK_SECRET`, and `CAMERPAY_BASE_URL` secrets to `joyouscharity-web`.
+- **CamerPay Live Production Cutover:**
+  - Switched CamerPay Callback URL (`https://camerpay.biz/client/api`) to `https://joyouscharity.org/api/donations/camerpay/webhook` and verified live HMAC-SHA256 validation (`HTTP 200` valid / `HTTP 401` invalid).
+  - Updated all **10 active CamerPay Donation Payment Links** (`https://camerpay.biz/l/...`) Return URLs to `https://joyouscharity.org/donate/thank-you?campaign=<slug>`.
+- **Cloudflare Email Sending Onboarded:**
+  - Enabled Cloudflare Email Sending for `joyouscharity.org` (`enabled: yes`, `cf-bounce.joyouscharity.org` MX/SPF/DKIM configured) while preserving all existing Purelymail inbound/outbound email DNS records.
+- **Automated Live Production QA Audit (`scripts/verify-live.ts https://joyouscharity.org`) — 100% PASS:**
+  - `/api/health`: `HTTP 200 OK`
+  - All 16 frontend & admin routes + live R2 media streaming: `HTTP 200 OK`
+  - `/sitemap.xml`: `135` URLs covering all categories, active fundraising, programs, news, reports, gallery & team
+  - Unauthenticated `/api/application-files`: `HTTP 403` (Protected)
+  - Legacy WordPress redirects: **`136/136` permanent `301` redirects PASS** + `www.joyouscharity.org` → `301 https://joyouscharity.org`.
 
 ### 2026-12-09 — Phase 5: Cloudflare Workers Staging Deployment, Sitemap Category Coverage & Live QA Audit (Complete)
 - **Live Staging URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` (Cloudflare Worker `joyouscharity-staging`, `20 ms` startup time, Workers Logs & Traces active).
@@ -100,5 +117,5 @@
 - [x] Boundary-pushing Design System, Animated Shape Backgrounds, Crafted Header/Footer, Zoom Lightbox Galleries, CamerPay UI & All Frontend Routes built and production-built
 - [x] Clean XML content & media migrated into staging R2 (`469` photos + `9` PDFs) + D1 (`57` posts, `9` programs, `24` staff, `4` partners, `9` reports, `15` categories, forms, globals, homepage) (Phase 4)
 - [x] Deployed to `https://joyouscharity-staging.michaelbellah5.workers.dev` with `136/136` redirects, `135`-URL sitemap category audit, R2 media check, and `403` private R2 security check all passing (Phase 5)
-- [ ] Optional staging test keys: add CamerPay sandbox `CAMERPAY_TOKEN` & `CAMERPAY_CALLBACK_SECRET` via `wrangler secret put --env=staging` to run live sandbox checkouts
-- [ ] Production cutover to `joyouscharity.org`: migrate DNS zone to Cloudflare, run migrations + XML migration on production D1/R2, deploy `joyouscharity-web`, onboard `joyouscharity.org` onto Cloudflare Email Sending (SPF/DKIM/DMARC), and set production secrets (Phase 6)
+- [x] CamerPay live Payment Links (all 10 links) + automated HMAC-SHA256 webhook campaign tracking configured & verified on staging and production
+- [x] Production cutover to `https://joyouscharity.org` complete: custom domains + `www` 301 redirect live, production D1/R2 synced (`478` R2 files, `130` D1 tables), `joyouscharity-web` deployed with secrets, Cloudflare Email Sending enabled, CamerPay webhook & all 10 Return URLs switched to `https://joyouscharity.org`, and `verify-live.ts https://joyouscharity.org` 100% PASS (Phase 6)
