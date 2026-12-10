@@ -1,14 +1,40 @@
 /**
  * Branded responsive HTML + Plain-Text Email Template Engine for Joyous Charity.
  *
- * Uses table-based inline-styled markup for maximum compatibility across Gmail,
- * Outlook, Apple Mail, Yahoo, and mobile clients, paired with a clean plain-text
- * version (required for Cloudflare Email Service deliverability).
+ * Single source of truth for all transactional emails (Contact/Forms, Volunteer
+ * Applications, Donations & Receipts). Dynamically resolves organization name,
+ * logo, slogan, motto, legal registration number, office address, phone/WhatsApp,
+ * email, and sender settings from Payload's `SiteSettings` global so any update
+ * made in the CMS immediately applies to all future emails.
+ *
+ * Uses table-based inline-styled markup with explicit `valign="top"` and
+ * `vertical-align:top` (zero stray pre-line indentation whitespace) for pixel-crisp
+ * rendering across Gmail, Outlook, Apple Mail, Yahoo, and mobile clients.
  */
+
+import type { Media, SiteSetting } from '@/payload-types'
 
 export interface EmailFieldItem {
   label: string
   value: string
+}
+
+export interface ResolvedEmailBrand {
+  orgName: string
+  shortName: string
+  slogan: string
+  motto: string
+  regNo: string
+  address: string
+  primaryPhone: string
+  secondaryPhone?: string
+  whatsappUrl: string
+  email: string
+  googleMapsUrl?: string
+  siteUrl: string
+  logoUrl: string
+  fromAddress: string
+  fromName: string
 }
 
 export interface BrandedEmailOptions {
@@ -29,6 +55,7 @@ export interface BrandedEmailOptions {
   outroNote?: string
   siteUrl?: string
   logoUrl?: string
+  siteSettings?: Partial<SiteSetting> | null
 }
 
 export interface RenderedEmail {
@@ -36,23 +63,30 @@ export interface RenderedEmail {
   text: string
 }
 
-const BRAND = {
-  orgName: 'Joyous Charity Organization',
-  slogan: "Let's Smile Together",
-  motto: 'Love · Transformation · Greatness',
-  regNo: 'Registration No: N°442/G. 37/C84/VOL I/SAAJP',
-  address: 'Malingo Street, Molyko-Buea, Cameroon',
-  phone: '+(237) 674 928 982',
-  whatsappUrl: 'https://wa.me/237674928982',
-  email: 'info@joyouscharity.org',
+const PALETTE = {
   merlot: '#A20019',
   merlotDark: '#7A0013',
   green: '#0E7C4B',
   gold: '#D99B26',
+  goldLight: '#FDE68A',
   ivory: '#FAF8F5',
   ink: '#18141A',
-  muted: '#57525E',
-  border: '#E9E2DC',
+  muted: '#524D59',
+  subtle: '#706A78',
+  border: '#E7DFD8',
+} as const
+
+const DEFAULT_BRAND = {
+  orgName: 'Joyous Charity Organization',
+  shortName: 'Joyous Charity',
+  slogan: "Let's Smile Together",
+  motto: 'Love · Transformation · Greatness',
+  regNo: 'N°442/G. 37/C84/VOL I/SAAJP',
+  address: 'Untarred Malingo Street, Molyko-Buea, Southwest Region, Cameroon',
+  primaryPhone: '+(237) 674 928 982',
+  whatsappNumber: '237674928982',
+  email: 'info@joyouscharity.org',
+  fromAddress: 'notifications@joyouscharity.org',
 } as const
 
 export const escapeHtml = (input: string): string =>
@@ -62,6 +96,10 @@ export const escapeHtml = (input: string): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
+
+/** Formats multi-line text safely as HTML `<br />` lines with no leading/trailing indentation gaps */
+const formatMultilineHtml = (input: string): string =>
+  escapeHtml(input.trim()).replace(/\r?\n/g, '<br />')
 
 export const htmlToPlainText = (html: string): string =>
   html
@@ -79,57 +117,145 @@ export const htmlToPlainText = (html: string): string =>
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 
-export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
-  const siteUrl = (opts.siteUrl || process.env.NEXT_PUBLIC_SERVER_URL || 'https://joyouscharity.org').replace(
-    /\/$/,
+function resolveAbsoluteMediaUrl(media: SiteSetting['logo'], siteUrl: string): string | undefined {
+  if (!media || typeof media !== 'object') return undefined
+  const m = media as Partial<Media>
+  if (!m.url || typeof m.url !== 'string') return undefined
+  if (/^https?:\/\//i.test(m.url)) return m.url
+  return `${siteUrl}${m.url.startsWith('/') ? '' : '/'}${m.url}`
+}
+
+/**
+ * Single source of truth resolving all organization details for emails from `SiteSettings`.
+ * Whenever office address, phone, WhatsApp, email, registration number, slogan, logo,
+ * or sender settings change in Payload Admin → Site Settings, all future emails update automatically.
+ */
+export function resolveEmailBrand(
+  siteSettings?: Partial<SiteSetting> | null,
+  explicitSiteUrl?: string,
+  explicitLogoUrl?: string,
+): ResolvedEmailBrand {
+  const siteUrl = (
+    explicitSiteUrl ||
+    process.env.NEXT_PUBLIC_SERVER_URL ||
+    'https://joyouscharity.org'
+  ).replace(/\/$/, '')
+
+  const orgName = siteSettings?.organizationName?.trim() || DEFAULT_BRAND.orgName
+  const shortName = siteSettings?.shortName?.trim() || DEFAULT_BRAND.shortName
+  const slogan = siteSettings?.slogan?.trim() || DEFAULT_BRAND.slogan
+  const motto = siteSettings?.motto?.trim() || DEFAULT_BRAND.motto
+
+  const rawReg = siteSettings?.registrationNumber?.trim() || DEFAULT_BRAND.regNo
+  const regNo = /^registration/i.test(rawReg) ? rawReg : `Registration No: ${rawReg}`
+
+  const address = siteSettings?.address?.trim() || DEFAULT_BRAND.address
+  const primaryPhone = siteSettings?.primaryPhone?.trim() || DEFAULT_BRAND.primaryPhone
+  const secondaryPhone = siteSettings?.secondaryPhone?.trim() || undefined
+
+  const waDigits = (siteSettings?.whatsappNumber || primaryPhone || DEFAULT_BRAND.whatsappNumber).replace(
+    /\D/g,
     '',
   )
-  const logoUrl = opts.logoUrl || `${siteUrl}/images/joyous-charity-logo.png`
+  const whatsappUrl = `https://wa.me/${waDigits || DEFAULT_BRAND.whatsappNumber}`
+
+  const email = siteSettings?.email?.trim() || DEFAULT_BRAND.email
+  const googleMapsUrl = siteSettings?.googleMapsUrl?.trim() || undefined
+
+  const cmsLogoUrl = resolveAbsoluteMediaUrl(siteSettings?.logo, siteUrl)
+  const logoUrl = explicitLogoUrl || cmsLogoUrl || `${siteUrl}/images/joyous-charity-logo.png`
+
+  const fromAddress =
+    siteSettings?.emailSettings?.fromAddress?.trim() ||
+    process.env.EMAIL_FROM_ADDRESS ||
+    DEFAULT_BRAND.fromAddress
+  const fromName =
+    siteSettings?.emailSettings?.fromName?.trim() ||
+    process.env.EMAIL_FROM_NAME ||
+    orgName
+
+  return {
+    orgName,
+    shortName,
+    slogan,
+    motto,
+    regNo,
+    address,
+    primaryPhone,
+    secondaryPhone,
+    whatsappUrl,
+    email,
+    googleMapsUrl,
+    siteUrl,
+    logoUrl,
+    fromAddress,
+    fromName,
+  }
+}
+
+/** Resolves the outgoing `from` address object from `SiteSettings` for `payload.sendEmail(...)` */
+export function resolveEmailSender(siteSettings?: Partial<SiteSetting> | null): {
+  address: string
+  name: string
+} {
+  const brand = resolveEmailBrand(siteSettings)
+  return { address: brand.fromAddress, name: brand.fromName }
+}
+
+/** Resolves Admin notification recipient list: per-form override → SiteSettings → SiteSettings.email */
+export function resolveAdminRecipients(
+  siteSettings?: Partial<SiteSetting> | null,
+  overrideEmails?: Array<{ email?: string | null }> | null,
+): string[] {
+  const overrides =
+    overrideEmails?.map((a) => a.email?.trim()).filter((e): e is string => Boolean(e)) || []
+  if (overrides.length > 0) return overrides
+
+  const globals =
+    siteSettings?.emailSettings?.adminNotificationEmails
+      ?.map((a) => a.email?.trim())
+      .filter((e): e is string => Boolean(e)) || []
+  if (globals.length > 0) return globals
+
+  return [siteSettings?.email?.trim() || DEFAULT_BRAND.email]
+}
+
+export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
+  const brand = resolveEmailBrand(opts.siteSettings, opts.siteUrl, opts.logoUrl)
 
   const fieldsHtml =
     opts.fields && opts.fields.length > 0
-      ? `
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:24px 0;border:1px solid ${BRAND.border};border-radius:10px;overflow:hidden;border-collapse:separate;">
-        ${opts.fields
-          .map(
-            (f, idx) => `
-          <tr style="background:${idx % 2 === 0 ? '#FFFFFF' : BRAND.ivory};">
-            <td style="padding:12px 16px;width:36%;font-size:13px;font-weight:700;color:${BRAND.ink};border-bottom:${idx === opts.fields!.length - 1 ? 'none' : `1px solid ${BRAND.border}`};vertical-align:top;">
-              ${escapeHtml(f.label)}
-            </td>
-            <td style="padding:12px 16px;font-size:14px;color:${BRAND.muted};border-bottom:${idx === opts.fields!.length - 1 ? 'none' : `1px solid ${BRAND.border}`};vertical-align:top;white-space:pre-line;">
-              ${escapeHtml(f.value || '—')}
-            </td>
-          </tr>`,
-          )
-          .join('')}
-      </table>`
+      ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;border:1px solid ${PALETTE.border};border-radius:12px;border-collapse:separate;border-spacing:0;overflow:hidden;table-layout:fixed;">${opts.fields
+          .map((f, idx) => {
+            const isLast = idx === opts.fields!.length - 1
+            const rowBg = idx % 2 === 0 ? '#FFFFFF' : PALETTE.ivory
+            const borderBottom = isLast ? 'none' : `1px solid ${PALETTE.border}`
+            const displayValue = f.value && f.value.trim().length > 0 ? f.value : '—'
+            return `<tr style="background-color:${rowBg};"><td width="35%" valign="top" align="left" style="padding:13px 16px;font-size:13px;line-height:1.55;font-weight:700;color:${PALETTE.ink};background-color:${rowBg};border-bottom:${borderBottom};vertical-align:top;word-break:break-word;">${escapeHtml(f.label.trim())}</td><td width="65%" valign="top" align="left" style="padding:13px 16px;font-size:14px;line-height:1.55;font-weight:400;color:${PALETTE.muted};background-color:${rowBg};border-bottom:${borderBottom};vertical-align:top;word-break:break-word;">${formatMultilineHtml(displayValue)}</td></tr>`
+          })
+          .join('')}</table>`
       : ''
 
   const highlightHtml = opts.highlightBox
-    ? `
-      <div style="margin:22px 0;padding:16px 18px;background:#ECFDF5;border-left:4px solid ${BRAND.green};border-radius:8px;">
-        <div style="font-size:13px;font-weight:700;color:${BRAND.green};text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
-          ${escapeHtml(opts.highlightBox.title)}
-        </div>
-        <div style="font-size:14px;line-height:1.6;color:${BRAND.ink};white-space:pre-line;">
-          ${escapeHtml(opts.highlightBox.body)}
-        </div>
-      </div>`
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:22px 0;background-color:#ECFDF5;border-left:4px solid ${PALETTE.green};border-radius:8px;border-collapse:separate;"><tr><td valign="top" style="padding:16px 18px;vertical-align:top;"><div style="font-size:12px;line-height:1.4;font-weight:700;color:${PALETTE.green};text-transform:uppercase;letter-spacing:0.06em;margin:0 0 6px 0;">${escapeHtml(opts.highlightBox.title.trim())}</div><div style="font-size:14px;line-height:1.6;color:${PALETTE.ink};margin:0;">${formatMultilineHtml(opts.highlightBox.body)}</div></td></tr></table>`
     : ''
 
   const ctaHtml = opts.cta
-    ? `
-      <table role="presentation" cellspacing="0" cellpadding="0" style="margin:26px 0 8px 0;">
-        <tr>
-          <td style="border-radius:999px;background:${BRAND.merlot};">
-            <a href="${escapeHtml(opts.cta.url)}" target="_blank" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">
-              ${escapeHtml(opts.cta.label)} →
-            </a>
-          </td>
-        </tr>
-      </table>`
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 8px 0;"><tr><td align="center" valign="middle" style="border-radius:999px;background-color:${PALETTE.merlot};"><a href="${escapeHtml(opts.cta.url)}" target="_blank" style="display:inline-block;padding:13px 28px;font-size:14px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">${escapeHtml(opts.cta.label)} &rarr;</a></td></tr></table>`
     : ''
+
+  const phoneLineHtml = [
+    `<a href="${escapeHtml(brand.whatsappUrl)}" style="color:#86EFAC;text-decoration:none;font-weight:600;">${escapeHtml(brand.primaryPhone)}</a>`,
+    brand.secondaryPhone
+      ? `<span style="color:#D6D0D8;">${escapeHtml(brand.secondaryPhone)}</span>`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' &nbsp;/&nbsp; ')
+
+  const addressHtml = brand.googleMapsUrl
+    ? `<a href="${escapeHtml(brand.googleMapsUrl)}" target="_blank" style="color:#D6D0D8;text-decoration:none;">${formatMultilineHtml(brand.address)}</a>`
+    : formatMultilineHtml(brand.address)
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -138,28 +264,29 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>${escapeHtml(opts.heading)}</title>
 </head>
-<body style="margin:0;padding:0;background:${BRAND.ivory};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${BRAND.ink};">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(opts.preheader)}</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${BRAND.ivory};padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:${PALETTE.ivory};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${PALETTE.ink};-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(opts.preheader)}</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:${PALETTE.ivory};padding:32px 14px;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(24,20,26,0.08);border:1px solid ${BRAND.border};">
+      <td align="center" valign="top">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(24,20,26,0.08);border:1px solid ${PALETTE.border};">
+          <!-- Gold / Green Accent Hairline -->
+          <tr>
+            <td style="height:4px;line-height:4px;font-size:4px;background:linear-gradient(90deg,${PALETTE.gold} 0%,${PALETTE.goldLight} 45%,${PALETTE.green} 100%);">&nbsp;</td>
+          </tr>
+
           <!-- Brand Header -->
           <tr>
-            <td style="background:linear-gradient(135deg,${BRAND.merlot} 0%,${BRAND.merlotDark} 100%);padding:26px 32px;text-align:left;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+            <td style="background-color:${PALETTE.merlot};background:linear-gradient(135deg,${PALETTE.merlot} 0%,${PALETTE.merlotDark} 100%);padding:26px 32px;text-align:left;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td width="64" valign="middle" style="padding-right:16px;">
-                    <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(BRAND.orgName)}" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:50%;border:2px solid rgba(253,230,138,0.55);background:#FFFFFF;" />
+                  <td width="72" valign="middle" style="padding-right:16px;vertical-align:middle;">
+                    <img src="${escapeHtml(brand.logoUrl)}" alt="${escapeHtml(brand.orgName)}" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:50%;border:2px solid rgba(253,230,138,0.65);background-color:#FFFFFF;" />
                   </td>
-                  <td valign="middle">
-                    <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#FDE68A;margin-bottom:4px;">
-                      ${escapeHtml(BRAND.slogan)}
-                    </div>
-                    <div style="font-size:21px;font-weight:800;color:#FFFFFF;letter-spacing:-0.01em;line-height:1.2;">
-                      ${escapeHtml(BRAND.orgName)}
-                    </div>
-                    <div style="margin-top:8px;height:3px;width:52px;background:${BRAND.green};border-radius:999px;"></div>
+                  <td valign="middle" style="vertical-align:middle;">
+                    <div style="font-size:11px;line-height:1.3;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:${PALETTE.goldLight};margin:0 0 4px 0;">${escapeHtml(brand.slogan)}</div>
+                    <div style="font-size:21px;line-height:1.2;font-weight:800;color:#FFFFFF;letter-spacing:-0.01em;margin:0;">${escapeHtml(brand.orgName)}</div>
+                    <div style="margin-top:8px;height:3px;width:52px;background-color:${PALETTE.green};border-radius:999px;line-height:3px;font-size:3px;">&nbsp;</div>
                   </td>
                 </tr>
               </table>
@@ -168,24 +295,22 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
 
           <!-- Main Body -->
           <tr>
-            <td style="padding:32px;">
+            <td valign="top" style="padding:32px;vertical-align:top;">
               ${
                 opts.badge
-                  ? `<div style="display:inline-block;padding:5px 12px;border-radius:999px;background:#FDF2F4;color:${BRAND.merlot};font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:14px;">${escapeHtml(opts.badge)}</div>`
+                  ? `<div style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#FDF2F4;color:${PALETTE.merlot};font-size:11px;line-height:1.3;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 14px 0;">${escapeHtml(opts.badge)}</div>`
                   : ''
               }
-              <h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.3;font-weight:800;color:${BRAND.ink};">
-                ${escapeHtml(opts.heading)}
-              </h1>
+              <h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.3;font-weight:800;color:${PALETTE.ink};">${escapeHtml(opts.heading)}</h1>
               ${
                 opts.greeting
-                  ? `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:${BRAND.ink};font-weight:600;">${escapeHtml(opts.greeting)}</p>`
+                  ? `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:${PALETTE.ink};font-weight:600;">${escapeHtml(opts.greeting)}</p>`
                   : ''
               }
               ${opts.introParagraphs
                 .map(
                   (p) =>
-                    `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:${BRAND.muted};">${escapeHtml(p)}</p>`,
+                    `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:${PALETTE.muted};">${formatMultilineHtml(p)}</p>`,
                 )
                 .join('')}
               ${fieldsHtml}
@@ -193,27 +318,20 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
               ${ctaHtml}
               ${
                 opts.outroNote
-                  ? `<p style="margin:24px 0 0 0;font-size:13px;line-height:1.6;color:${BRAND.muted};">${escapeHtml(opts.outroNote)}</p>`
+                  ? `<p style="margin:24px 0 0 0;font-size:13px;line-height:1.6;color:${PALETTE.subtle};">${formatMultilineHtml(opts.outroNote)}</p>`
                   : ''
               }
             </td>
           </tr>
 
-          <!-- Footer -->
+          <!-- Dynamic Organization Footer (Synced with Site Settings) -->
           <tr>
-            <td style="background:#18141A;padding:24px 32px;color:#D6D0D8;font-size:12px;line-height:1.65;">
-              <div style="font-weight:700;color:#FFFFFF;font-size:13px;margin-bottom:4px;">
-                ${escapeHtml(BRAND.orgName)} — ${escapeHtml(BRAND.motto)}
-              </div>
-              <div>${escapeHtml(BRAND.address)}</div>
-              <div>
-                Phone / WhatsApp: <a href="${BRAND.whatsappUrl}" style="color:#86EFAC;text-decoration:none;">${escapeHtml(BRAND.phone)}</a>
-                &nbsp;·&nbsp;
-                Email: <a href="mailto:${BRAND.email}" style="color:#FDE68A;text-decoration:none;">${escapeHtml(BRAND.email)}</a>
-              </div>
-              <div style="margin-top:8px;color:#9C94A1;font-size:11px;">
-                ${escapeHtml(BRAND.regNo)} · <a href="${escapeHtml(siteUrl)}" style="color:#D6D0D8;text-decoration:underline;">${escapeHtml(siteUrl)}</a>
-              </div>
+            <td valign="top" style="background-color:${PALETTE.ink};padding:24px 32px;color:#D6D0D8;font-size:12px;line-height:1.7;vertical-align:top;">
+              <div style="font-weight:700;color:#FFFFFF;font-size:13px;margin:0 0 6px 0;">${escapeHtml(brand.orgName)} &mdash; ${escapeHtml(brand.motto)}</div>
+              <div style="margin:0 0 4px 0;">${addressHtml}</div>
+              <div style="margin:0 0 4px 0;">Phone / WhatsApp: ${phoneLineHtml}</div>
+              <div style="margin:0 0 10px 0;">Email: <a href="mailto:${escapeHtml(brand.email)}" style="color:${PALETTE.goldLight};text-decoration:none;font-weight:600;">${escapeHtml(brand.email)}</a></div>
+              <div style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);color:#A8A0AE;font-size:11px;line-height:1.5;">${escapeHtml(brand.regNo)} &nbsp;&middot;&nbsp; <a href="${escapeHtml(brand.siteUrl)}" style="color:#D6D0D8;text-decoration:underline;">${escapeHtml(brand.siteUrl)}</a></div>
             </td>
           </tr>
         </table>
@@ -223,8 +341,9 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
 </body>
 </html>`
 
+  const phonesText = [brand.primaryPhone, brand.secondaryPhone].filter(Boolean).join(' / ')
   const textParts: string[] = [
-    `${BRAND.orgName} — ${BRAND.slogan}`,
+    `${brand.orgName} — ${brand.slogan}`,
     '='.repeat(48),
     opts.badge ? `[${opts.badge.toUpperCase()}]` : '',
     opts.heading,
@@ -237,14 +356,14 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
   if (opts.fields && opts.fields.length > 0) {
     textParts.push('DETAILS:')
     for (const f of opts.fields) {
-      textParts.push(`- ${f.label}: ${f.value || '—'}`)
+      textParts.push(`- ${f.label}: ${(f.value || '—').trim()}`)
     }
     textParts.push('')
   }
 
   if (opts.highlightBox) {
     textParts.push(`${opts.highlightBox.title.toUpperCase()}:`)
-    textParts.push(opts.highlightBox.body)
+    textParts.push(opts.highlightBox.body.trim())
     textParts.push('')
   }
 
@@ -254,15 +373,15 @@ export function buildBrandedEmail(opts: BrandedEmailOptions): RenderedEmail {
   }
 
   if (opts.outroNote) {
-    textParts.push(opts.outroNote)
+    textParts.push(opts.outroNote.trim())
     textParts.push('')
   }
 
   textParts.push('-'.repeat(48))
-  textParts.push(`${BRAND.orgName} (${BRAND.motto})`)
-  textParts.push(BRAND.address)
-  textParts.push(`Phone / WhatsApp: ${BRAND.phone} | Email: ${BRAND.email}`)
-  textParts.push(`${BRAND.regNo} | ${siteUrl}`)
+  textParts.push(`${brand.orgName} (${brand.motto})`)
+  textParts.push(brand.address)
+  textParts.push(`Phone / WhatsApp: ${phonesText} | Email: ${brand.email}`)
+  textParts.push(`${brand.regNo} | ${brand.siteUrl}`)
 
   return {
     html,
@@ -279,39 +398,46 @@ export function buildDualFormEmails(params: {
   confirmationMessage?: string
   adminSubmissionUrl: string
   siteUrl?: string
+  siteSettings?: Partial<SiteSetting> | null
 }) {
+  const brand = resolveEmailBrand(params.siteSettings, params.siteUrl)
+
   const submitter = buildBrandedEmail({
-    preheader: `Thank you for contacting ${BRAND.orgName}. We have received your submission.`,
+    preheader: `Thank you for contacting ${brand.orgName}. We have received your submission.`,
     badge: 'Confirmation Received',
-    heading: `Thank you for reaching out`,
+    heading: 'Thank you for reaching out',
     greeting: params.submitterName ? `Dear ${params.submitterName},` : 'Hello,',
     introParagraphs: [
       params.confirmationMessage ||
-        `We have received your "${params.formTitle}" submission. Our team in Buea reviews every message carefully and will respond to you as soon as possible.`,
+        `We have received your "${params.formTitle}" submission. Our team reviews every message carefully and will respond to you as soon as possible.`,
     ],
     fields: params.fields,
     highlightBox: {
       title: 'Need an urgent response?',
-      body: `You can also reach our team directly on WhatsApp or phone at ${BRAND.phone}, or reply to ${BRAND.email}.`,
+      body: `You can also reach our team directly on WhatsApp or phone at ${brand.primaryPhone}, or email us at ${brand.email}.`,
     },
     cta: {
       label: 'Explore Our Programs',
-      url: `${(params.siteUrl || 'https://joyouscharity.org').replace(/\/$/, '')}/programs`,
+      url: `${brand.siteUrl}/programs`,
     },
-    outroNote: 'With gratitude, The Joyous Charity Organization Team',
-    siteUrl: params.siteUrl,
+    outroNote: `With gratitude, The ${brand.orgName} Team`,
+    siteUrl: brand.siteUrl,
+    siteSettings: params.siteSettings,
   })
 
+  const hasEmailField = params.fields.some((f) => /email/i.test(f.label))
   const admin = buildBrandedEmail({
-    preheader: `New "${params.formTitle}" submission received on joyouscharity.org.`,
+    preheader: `New "${params.formTitle}" submission received on ${brand.siteUrl.replace(/^https?:\/\//, '')}.`,
     badge: `New ${params.formTitle}`,
-    heading: `New Website Form Submission`,
+    heading: 'New Website Form Submission',
     introParagraphs: [
-      `A visitor has just submitted the "${params.formTitle}" form on the Joyous Charity website. Hit Reply in your email client to respond directly to the sender.`,
+      `A visitor has just submitted the "${params.formTitle}" form on the ${brand.shortName} website. Hit Reply in your email client to respond directly to the sender.`,
     ],
     fields: [
       { label: 'Form', value: params.formTitle },
-      ...(params.submitterEmail ? [{ label: 'Sender Email', value: params.submitterEmail }] : []),
+      ...(!hasEmailField && params.submitterEmail
+        ? [{ label: 'Sender Email', value: params.submitterEmail }]
+        : []),
       { label: 'Submitted At (UTC)', value: new Date().toISOString().replace('T', ' ').slice(0, 19) },
       ...params.fields,
     ],
@@ -319,7 +445,8 @@ export function buildDualFormEmails(params: {
       label: 'Open Submission in Admin Panel',
       url: params.adminSubmissionUrl,
     },
-    siteUrl: params.siteUrl,
+    siteUrl: brand.siteUrl,
+    siteSettings: params.siteSettings,
   })
 
   return { submitter, admin }
@@ -339,14 +466,17 @@ export function buildDualVolunteerEmails(params: {
   applicationId: string | number
   adminReviewUrl: string
   siteUrl?: string
+  siteSettings?: Partial<SiteSetting> | null
 }) {
+  const brand = resolveEmailBrand(params.siteSettings, params.siteUrl)
+
   const submitter = buildBrandedEmail({
-    preheader: `We received your Joyous Charity volunteer application (#${params.applicationId}).`,
+    preheader: `We received your ${brand.shortName} volunteer application (#JCO-VOL-${params.applicationId}).`,
     badge: 'Volunteer Application Received',
     heading: 'Welcome — Your Application Has Been Received!',
     greeting: `Dear ${params.applicantName},`,
     introParagraphs: [
-      'Thank you for stepping forward to volunteer with Joyous Charity Organization. People like you make our work with orphans, youths, widows, and persons with disabilities possible.',
+      `Thank you for stepping forward to volunteer with ${brand.orgName}. People like you make our work with orphans, youths, widows, and persons with disabilities possible.`,
       'Our Volunteer Coordination team has received your application and uploaded documents. We will review your profile and follow up with you shortly.',
     ],
     fields: [
@@ -354,7 +484,13 @@ export function buildDualVolunteerEmails(params: {
       { label: 'Volunteer Area', value: params.volunteerArea },
       { label: 'Country', value: params.country },
       { label: 'Phone', value: params.phone },
-      { label: 'Documents Received', value: [params.hasPhoto ? 'Photo' : null, params.hasCV ? 'CV / Resume' : null].filter(Boolean).join(', ') || 'None uploaded' },
+      {
+        label: 'Documents Received',
+        value:
+          [params.hasPhoto ? 'Photo' : null, params.hasCV ? 'CV / Resume' : null]
+            .filter(Boolean)
+            .join(', ') || 'None uploaded',
+      },
     ],
     highlightBox: {
       title: 'What Happens Next?',
@@ -362,10 +498,11 @@ export function buildDualVolunteerEmails(params: {
     },
     cta: {
       label: 'See Our Ongoing Programs',
-      url: `${(params.siteUrl || 'https://joyouscharity.org').replace(/\/$/, '')}/programs`,
+      url: `${brand.siteUrl}/programs`,
     },
-    outroNote: "Let's Smile Together — Joyous Charity Organization",
-    siteUrl: params.siteUrl,
+    outroNote: `${brand.slogan} — ${brand.orgName}`,
+    siteUrl: brand.siteUrl,
+    siteSettings: params.siteSettings,
   })
 
   const admin = buildBrandedEmail({
@@ -373,7 +510,7 @@ export function buildDualVolunteerEmails(params: {
     badge: 'New Volunteer Application',
     heading: `${params.applicantName} applied to volunteer`,
     introParagraphs: [
-      `A new volunteer application has been submitted on the website. Uploaded Photo/CV files are stored securely in the private bucket and can be accessed from the Payload Admin Panel below.`,
+      'A new volunteer application has been submitted on the website. Uploaded Photo/CV files are stored securely in the private bucket and can be accessed from the Payload Admin Panel below.',
     ],
     fields: [
       { label: 'Reference ID', value: `JCO-VOL-${params.applicationId}` },
@@ -383,7 +520,13 @@ export function buildDualVolunteerEmails(params: {
       { label: 'Country', value: params.country },
       { label: 'Volunteer Area', value: params.volunteerArea },
       ...(params.qualification ? [{ label: 'Qualification', value: params.qualification }] : []),
-      { label: 'Attachments (Private R2)', value: [params.hasPhoto ? 'Applicant Photo' : null, params.hasCV ? 'CV / Resume' : null].filter(Boolean).join(', ') || 'None' },
+      {
+        label: 'Attachments (Private R2)',
+        value:
+          [params.hasPhoto ? 'Applicant Photo' : null, params.hasCV ? 'CV / Resume' : null]
+            .filter(Boolean)
+            .join(', ') || 'None',
+      },
     ],
     highlightBox: params.motivation
       ? {
@@ -395,7 +538,8 @@ export function buildDualVolunteerEmails(params: {
       label: 'Review Application & Private Files in Admin',
       url: params.adminReviewUrl,
     },
-    siteUrl: params.siteUrl,
+    siteUrl: brand.siteUrl,
+    siteSettings: params.siteSettings,
   })
 
   return { submitter, admin }
@@ -412,7 +556,10 @@ export function buildDualDonationEmails(params: {
   donorMessage?: string
   adminDonationUrl: string
   siteUrl?: string
+  siteSettings?: Partial<SiteSetting> | null
 }) {
+  const brand = resolveEmailBrand(params.siteSettings, params.siteUrl)
+
   const submitter = buildBrandedEmail({
     preheader: `Thank you for your generous ${params.amountDisplay} gift to ${params.campaignTitle}!`,
     badge: 'Donation Receipt',
@@ -430,14 +577,15 @@ export function buildDualDonationEmails(params: {
     ],
     highlightBox: {
       title: 'Official NGO Record',
-      body: `${BRAND.orgName} is a legally registered NGO in Cameroon (${BRAND.regNo}). Keep this email for your giving records.`,
+      body: `${brand.orgName} is a legally registered NGO in Cameroon (${brand.regNo}). Keep this email for your giving records.`,
     },
     cta: {
       label: 'See Our Impact & Updates',
-      url: `${(params.siteUrl || 'https://joyouscharity.org').replace(/\/$/, '')}/news`,
+      url: `${brand.siteUrl}/news`,
     },
-    outroNote: "With heartfelt gratitude — Let's Smile Together!",
-    siteUrl: params.siteUrl,
+    outroNote: `With heartfelt gratitude — ${brand.slogan}!`,
+    siteUrl: brand.siteUrl,
+    siteSettings: params.siteSettings,
   })
 
   const admin = buildBrandedEmail({
@@ -445,7 +593,7 @@ export function buildDualDonationEmails(params: {
     badge: 'Donation Received',
     heading: `${params.amountDisplay} donated to ${params.campaignTitle}`,
     introParagraphs: [
-      `A verified donation has been recorded and automatically credited to the campaign progress tracker.`,
+      'A verified donation has been recorded and automatically credited to the campaign progress tracker.',
     ],
     fields: [
       { label: 'Reference', value: params.reference },
@@ -460,9 +608,9 @@ export function buildDualDonationEmails(params: {
       label: 'View Donation in Admin Panel',
       url: params.adminDonationUrl,
     },
-    siteUrl: params.siteUrl,
+    siteUrl: brand.siteUrl,
+    siteSettings: params.siteSettings,
   })
 
   return { submitter, admin }
 }
-

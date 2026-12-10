@@ -8,7 +8,13 @@ import { seoPlugin } from '@payloadcms/plugin-seo'
 import { r2Storage } from '@payloadcms/storage-r2'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { adminOrEditor, anyone } from '@/access'
-import { buildDualFormEmails, type EmailFieldItem } from '@/utilities/emailTemplates'
+import {
+  buildDualFormEmails,
+  resolveAdminRecipients,
+  resolveEmailBrand,
+  resolveEmailSender,
+  type EmailFieldItem,
+} from '@/utilities/emailTemplates'
 
 const getSiteUrl = () =>
   (process.env.NEXT_PUBLIC_SERVER_URL || 'https://joyouscharity.org').replace(/\/$/, '')
@@ -247,7 +253,7 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
 
               const siteSettings = await req.payload.findGlobal({
                 slug: 'site-settings',
-                depth: 0,
+                depth: 1,
                 req,
               })
 
@@ -273,6 +279,8 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
 
               const siteUrl = getSiteUrl()
               const formTitle = formDoc.title || 'Website Inquiry'
+              const brand = resolveEmailBrand(siteSettings, siteUrl)
+              const from = resolveEmailSender(siteSettings)
 
               const emails = buildDualFormEmails({
                 formTitle,
@@ -282,29 +290,22 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
                 confirmationMessage: formDoc.confirmationEmailIntro || undefined,
                 adminSubmissionUrl: `${siteUrl}/admin/collections/form-submissions/${doc.id}`,
                 siteUrl,
+                siteSettings,
               })
 
               // Resolve admin destination emails (form override → SiteSettings → fallback)
-              const formAdmins =
-                formDoc.adminNotificationEmails
-                  ?.map((a) => a.email)
-                  .filter((e): e is string => Boolean(e)) || []
-              const globalAdmins =
-                siteSettings?.emailSettings?.adminNotificationEmails
-                  ?.map((a) => a.email)
-                  .filter((e): e is string => Boolean(e)) || []
-              const targetAdmins =
-                formAdmins.length > 0
-                  ? formAdmins
-                  : globalAdmins.length > 0
-                    ? globalAdmins
-                    : [siteSettings?.email || 'info@joyouscharity.org']
+              const targetAdmins = resolveAdminRecipients(
+                siteSettings,
+                formDoc.adminNotificationEmails,
+              )
 
               // 1. Confirmation email to the person who filled out the form
               if (submitterEmail) {
                 await req.payload.sendEmail({
+                  from,
+                  replyTo: { address: brand.email, name: brand.orgName },
                   to: submitterEmail,
-                  subject: `Thank you for contacting Joyous Charity — ${formTitle}`,
+                  subject: `Thank you for contacting ${brand.shortName} — ${formTitle}`,
                   html: emails.submitter.html,
                   text: emails.submitter.text,
                 })
@@ -312,6 +313,7 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
 
               // 2. Structured notification email to configured Admin destination(s)
               await req.payload.sendEmail({
+                from,
                 to: targetAdmins,
                 ...(submitterEmail
                   ? { replyTo: { address: submitterEmail, name: submitterName || submitterEmail } }

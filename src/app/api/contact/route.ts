@@ -1,6 +1,11 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { buildDualFormEmails } from '@/utilities/emailTemplates'
+import {
+  buildDualFormEmails,
+  resolveAdminRecipients,
+  resolveEmailBrand,
+  resolveEmailSender,
+} from '@/utilities/emailTemplates'
 import { verifyTurnstileToken } from '@/utilities/turnstile'
 
 /**
@@ -48,11 +53,13 @@ export async function POST(request: Request) {
     }
 
     const payload = await getPayload({ config })
-    const siteSettings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+    const siteSettings = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
     const siteUrl = (process.env.NEXT_PUBLIC_SERVER_URL || 'https://joyouscharity.org').replace(
       /\/$/,
       '',
     )
+    const brand = resolveEmailBrand(siteSettings, siteUrl)
+    const from = resolveEmailSender(siteSettings)
     const fullName = [firstName, lastName].filter(Boolean).join(' ')
 
     // Also persist to Contact Form in form-submissions if a Contact form exists
@@ -92,27 +99,24 @@ export async function POST(request: Request) {
       ],
       adminSubmissionUrl: adminLink,
       siteUrl,
+      siteSettings,
     })
 
-    const adminRecipients =
-      siteSettings?.emailSettings?.adminNotificationEmails
-        ?.map((r) => r.email)
-        .filter((e): e is string => Boolean(e)) || []
-    const targetAdmins =
-      adminRecipients.length > 0
-        ? adminRecipients
-        : [siteSettings?.email || 'info@joyouscharity.org']
+    const targetAdmins = resolveAdminRecipients(siteSettings)
 
     // 1. Submitter Confirmation Email
     await payload.sendEmail({
+      from,
+      replyTo: { address: brand.email, name: brand.orgName },
       to: email,
-      subject: 'Thank you for contacting Joyous Charity Organization',
+      subject: `Thank you for contacting ${brand.orgName}`,
       html: emails.submitter.html,
       text: emails.submitter.text,
     })
 
     // 2. Admin Notification Email with Reply-To
     await payload.sendEmail({
+      from,
       to: targetAdmins,
       replyTo: { address: email, name: fullName },
       subject: `[Contact] ${subject} — from ${fullName}`,

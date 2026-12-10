@@ -1,6 +1,11 @@
 import type { CollectionConfig } from 'payload'
 import { adminOnly, adminOrEditor } from '@/access'
-import { buildDualVolunteerEmails } from '@/utilities/emailTemplates'
+import {
+  buildDualVolunteerEmails,
+  resolveAdminRecipients,
+  resolveEmailBrand,
+  resolveEmailSender,
+} from '@/utilities/emailTemplates'
 
 export const VOLUNTEER_AREAS = [
   'Accountant',
@@ -55,13 +60,15 @@ export const VolunteerApplications: CollectionConfig = {
         try {
           const siteSettings = await req.payload.findGlobal({
             slug: 'site-settings',
-            depth: 0,
+            depth: 1,
             req,
           })
 
           const siteUrl = (
             process.env.NEXT_PUBLIC_SERVER_URL || 'https://joyouscharity.org'
           ).replace(/\/$/, '')
+          const brand = resolveEmailBrand(siteSettings, siteUrl)
+          const from = resolveEmailSender(siteSettings)
 
           const emails = buildDualVolunteerEmails({
             applicantName: doc.fullName,
@@ -76,27 +83,24 @@ export const VolunteerApplications: CollectionConfig = {
             applicationId: doc.id,
             adminReviewUrl: `${siteUrl}/admin/collections/volunteer-applications/${doc.id}`,
             siteUrl,
+            siteSettings,
           })
 
-          const adminRecipients =
-            siteSettings?.emailSettings?.adminNotificationEmails
-              ?.map((r) => r.email)
-              .filter((e): e is string => Boolean(e)) || []
-          const targetAdmins =
-            adminRecipients.length > 0
-              ? adminRecipients
-              : [siteSettings?.email || 'info@joyouscharity.org']
+          const targetAdmins = resolveAdminRecipients(siteSettings)
 
           // 1. Submitter confirmation email
           await req.payload.sendEmail({
+            from,
+            replyTo: { address: brand.email, name: brand.orgName },
             to: doc.email,
-            subject: `We Received Your Volunteer Application — Joyous Charity (#JCO-VOL-${doc.id})`,
+            subject: `We Received Your Volunteer Application — ${brand.shortName} (#JCO-VOL-${doc.id})`,
             html: emails.submitter.html,
             text: emails.submitter.text,
           })
 
           // 2. Admin notification email with Reply-To set to applicant
           await req.payload.sendEmail({
+            from,
             to: targetAdmins,
             replyTo: { address: doc.email, name: doc.fullName },
             subject: `[Volunteer Application] ${doc.fullName} — ${doc.volunteerArea}`,

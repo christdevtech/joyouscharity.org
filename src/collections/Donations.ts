@@ -1,6 +1,11 @@
 import type { CollectionConfig } from 'payload'
 import { adminOnly, adminOrEditor } from '@/access'
-import { buildDualDonationEmails } from '@/utilities/emailTemplates'
+import {
+  buildDualDonationEmails,
+  resolveAdminRecipients,
+  resolveEmailBrand,
+  resolveEmailSender,
+} from '@/utilities/emailTemplates'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   'camerpay-mtn': 'CamerPay — MTN Mobile Money',
@@ -97,13 +102,15 @@ export const Donations: CollectionConfig = {
           try {
             const siteSettings = await req.payload.findGlobal({
               slug: 'site-settings',
-              depth: 0,
+              depth: 1,
               req,
             })
 
             const siteUrl = (
               process.env.NEXT_PUBLIC_SERVER_URL || 'https://joyouscharity.org'
             ).replace(/\/$/, '')
+            const brand = resolveEmailBrand(siteSettings, siteUrl)
+            const from = resolveEmailSender(siteSettings)
 
             const amountDisplay =
               doc.currency === 'XAF' && doc.amountXaf
@@ -120,22 +127,18 @@ export const Donations: CollectionConfig = {
               donorMessage: doc.donorMessage || undefined,
               adminDonationUrl: `${siteUrl}/admin/collections/donations/${doc.id}`,
               siteUrl,
+              siteSettings,
             })
 
-            const adminRecipients =
-              siteSettings?.emailSettings?.adminNotificationEmails
-                ?.map((r) => r.email)
-                .filter((e): e is string => Boolean(e)) || []
-            const targetAdmins =
-              adminRecipients.length > 0
-                ? adminRecipients
-                : [siteSettings?.email || 'info@joyouscharity.org']
+            const targetAdmins = resolveAdminRecipients(siteSettings)
 
             // Donor receipt email
             if (doc.donorEmail) {
               await req.payload.sendEmail({
+                from,
+                replyTo: { address: brand.email, name: brand.orgName },
                 to: doc.donorEmail,
-                subject: `Thank you for your ${amountDisplay} gift — Joyous Charity`,
+                subject: `Thank you for your ${amountDisplay} gift — ${brand.shortName}`,
                 html: emails.submitter.html,
                 text: emails.submitter.text,
               })
@@ -143,8 +146,11 @@ export const Donations: CollectionConfig = {
 
             // Admin notification email
             await req.payload.sendEmail({
+              from,
               to: targetAdmins,
-              ...(doc.donorEmail ? { replyTo: doc.donorEmail } : {}),
+              ...(doc.donorEmail
+                ? { replyTo: { address: doc.donorEmail, name: doc.donorName || doc.donorEmail } }
+                : {}),
               subject: `[Donation] ${amountDisplay} for ${campaignTitle} (${doc.donorName || 'Supporter'})`,
               html: emails.admin.html,
               text: emails.admin.text,
