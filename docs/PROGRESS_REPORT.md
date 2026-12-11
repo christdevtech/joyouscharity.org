@@ -4,10 +4,11 @@
 >
 > **Companion Docs:** [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) · [`LEGACY_CONTENT_AND_REDIRECTS.md`](./LEGACY_CONTENT_AND_REDIRECTS.md)
 
-**Last Updated:** 2026-12-10
-**Current Phase:** Phase 6 Complete — Live in Production on `https://joyouscharity.org` 🎉
+**Last Updated:** 2026-12-11
+**Current Phase:** Phase 6.5 Complete — Live & 5-Layer Speed-Optimized on `https://joyouscharity.org` 🚀
 **Cloudflare Account:** `Michaelbellah5@gmail.com's Account` (`da1236b83cfcd90ab58933829ab4def5`)
 **Production URL:** `https://joyouscharity.org` *(LIVE & 100% VERIFIED — `www.joyouscharity.org` 301 → apex)*
+**Public Media CDN:** `https://media.joyouscharity.org` *(Direct R2 Custom Domain w/ 1-year Edge & Browser Cache Rule)*
 **Staging Subdomain URL:** `https://joyouscharity-staging.michaelbellah5.workers.dev` *(Isolated staging sandbox)*
 
 ---
@@ -24,10 +25,33 @@
 | **Phase 4** | Clean XML Migration (Categories, 9 PDFs, 9 Programs/Active Campaigns, 24 Staff, 4 Partners, 57 Posts w/ Galleries, Contact Form, Globals, Homepage) | 🟢 Complete | 100% | `122` D1 tables migrated; `469` photos + `9` PDFs in staging R2; `57` posts, `9` programs, `24` staff, `4` partners, `9` reports live in D1 |
 | **Phase 5** | Cloudflare Subdomain Deployment (`joyouscharity-staging.michaelbellah5.workers.dev`), Sitemap Category Audit, Security & 136-Redirect QA | 🟢 Complete | 100% | Live `200 OK` on all 16 core routes + `/admin` + R2 media; `/sitemap.xml` exposes `135` URLs incl. all categories; `403` on `/api/application-files`; **136/136** legacy 301 redirects verified |
 | **Phase 6** | Full Production Cutover (`joyouscharity.org`), CamerPay Live Links, Cloudflare Email Sending & Live Verification | 🟢 Complete | 100% | Live HTTPS on `https://joyouscharity.org` (`www` 301 → apex); 478 R2 files + 130 D1 tables promoted; all 10 CamerPay Payment Links + live webhook verified (`200`/`401`); Cloudflare Email Sending enabled; **136/136** legacy 301 redirects & `135`-URL sitemap passing |
+| **Phase 6.5** | 5-Layer Cloudflare Workers + Payload CMS Speed & Caching Optimizations | 🟢 Complete | 100% | Smart Placement active; Regional R2 + DO Queue/Sharded Tag Cache live; `media.joyouscharity.org` 1-yr Cache Rule (`cf-cache-status: HIT`); RSC-safe `caches.default` HTML edge cache (`124–154ms` warm HITs vs `1.3–4.8s` cold); **16/16** perf checks & **136/136** redirects PASS |
 
 ---
 
 ## 2. Completed Milestones Log
+
+### 2026-12-11 — Phase 6.5: 5-Layer Cloudflare Workers + Payload CMS Production Performance Optimizations (Complete — Commits `2503c5a`, `291d8bb`, `c5781e2`)
+- **Layer 1 — Smart Placement (`wrangler.jsonc`):**
+  - Enabled `"placement": { "mode": "smart" }` across production (`joyouscharity-web`) and staging (`joyouscharity-staging`) so Worker compute executes close to the `weur` D1 database instead of incurring cross-continent SQL round-trips.
+- **Layer 2 — Persistent OpenNext Caching (`open-next.config.ts` & `wrangler.jsonc`):**
+  - Upgraded incremental cache to `withRegionalCache(r2IncrementalCache, { mode: 'long-lived', defaultLongLivedTtlSec: 1800 })` backed by the isolated private `joyouscharity-cache` bucket.
+  - Added Durable Objects `NEXT_CACHE_DO_QUEUE` (`DOQueueHandler`) and `NEXT_TAG_CACHE_DO_SHARDED` (`DOShardedTagCache`, `baseShardSize: 4`, `regionalCache: true`) with SQLite `v1` migrations (`new_sqlite_classes`).
+- **Layer 3 — Direct Public R2 Media CDN (`media.joyouscharity.org`):**
+  - Attached custom domain `https://media.joyouscharity.org` directly to `joyouscharity-media` and deployed a Cloudflare Zone Cache Rule enforcing 1-year Edge & Browser TTLs (`max-age=31536000`).
+  - Configured Payload `r2Storage` with `disablePayloadAccessControl: true` + `generateFileURL` for `media` and `documents` (keeping `application-files` on `R2_PRIVATE` strictly protected with `403` unauthenticated).
+  - Added single-source-of-truth `mapPublicR2Url()` in [`src/lib/utils.ts`](../src/lib/utils.ts) + immutable `Cache-Control: public, max-age=31536000, immutable` on `Media`/`Documents` and legacy `/api/media/file/*` fallback routes in [`custom-worker.ts`](../custom-worker.ts).
+- **Layer 4 — RSC-Safe Edge HTML Caching (`custom-worker.ts` & `src/lib/cache/edgeCache.ts`):**
+  - Wrapped `.open-next/worker.js` with `caches.default` HTML caching (`60s` fresh / `600s` stale-while-revalidate) keyed by normalized pathname + sorted allow-listed filter params (stripping `utm_*`/`fbclid`).
+  - Strictly bypasses `/admin`, `/api`, `/_next`, `/search`, `/donate/thank-you`, mutations, `payload-token=` / `__prerender_bypass=` cookies, Next.js RSC headers & `?_rsc`, `www.*`, and legacy `/?jet_download=` links.
+  - Wired `purgeEdgeCachePaths()` into all collection, global, and redirect revalidation hooks so CMS edits purge both OpenNext's R2/DO cache and Cloudflare's edge cache immediately.
+- **Layer 5 — D1 Query, Redirect & Frontend Render Optimization (`src/lib/cms/queries.ts`):**
+  - Wrapped all public CMS reads in `React.cache` + `unstable_cache` with matching cache tags (`pages`, `programs`, `posts`, `reports`, `team-members`, `partners`, `testimonials`, `categories`, `program-categories`, `media`, `documents`, `forms`, `redirects`, and all 4 globals), bypassing cache when `draftMode()` is active.
+  - Added tight `select` projections and lowered archive listing queries to `depth: 1`/`0` (omitting unused richText `content`, `gallery`, `bio`, `meta`), parallelized `depth: 0` cached redirect lookup on `[...slug]/page.tsx`, added missing hooks on `Categories`/`ProgramCategories`/`Media`/`Documents`/`Forms`/`Redirects`, and added `fetchPriority="high"` + `loading="lazy" decoding="async"` across hero & testimonial sliders.
+- **Live Verification (`scripts/verify-perf.ts` + `scripts/verify-live.ts` on `https://joyouscharity.org`) — 100% PASS:**
+  - Warm edge HTML TTFB dropped from `4,842 ms` → **`136 ms`** on `/` (**35× faster**), `1,783 ms` → **`136 ms`** on `/programs`, and `1,328 ms` → **`124 ms`** on `/news` (with `?fbclid=...&utm_source=whatsapp` hitting warm cache in **`135 ms`**).
+  - Direct R2 CDN (`https://media.joyouscharity.org/20210313_131541-1-scaled.jpg`): `HTTP 200`, `cf-cache-status: HIT`, `cache-control: max-age=31536000`; fallback `/api/media/file/*`: `HTTP 200`, `cache-control: public, max-age=31536000, immutable`.
+  - All 8 RSC/Admin/API/Search/Auth/Preview bypasses verified; `16/16` perf checks, `16/16` core routes, `135`-URL sitemap, `403` on `/api/application-files`, and **`136/136` legacy 301 redirects** passed.
 
 ### 2026-12-10 — Phase 6: Production Cutover to `https://joyouscharity.org`, CamerPay Production Switch & Cloudflare Email Sending (Complete)
 - **Live Production Deployment (`joyouscharity-web`):**
@@ -118,4 +142,5 @@
 - [x] Clean XML content & media migrated into staging R2 (`469` photos + `9` PDFs) + D1 (`57` posts, `9` programs, `24` staff, `4` partners, `9` reports, `15` categories, forms, globals, homepage) (Phase 4)
 - [x] Deployed to `https://joyouscharity-staging.michaelbellah5.workers.dev` with `136/136` redirects, `135`-URL sitemap category audit, R2 media check, and `403` private R2 security check all passing (Phase 5)
 - [x] CamerPay live Payment Links (all 10 links) + automated HMAC-SHA256 webhook campaign tracking configured & verified on staging and production
+- [x] 5-Layer Cloudflare Workers + Payload CMS speed & caching optimizations deployed and verified live (`media.joyouscharity.org` CDN, Smart Placement, Regional R2 + DO Tag/Queue Cache, RSC-safe edge HTML cache, `unstable_cache` + tight `select` projections, 12/12 Vitest unit tests, 16/16 perf checks, 136/136 redirects)
 - [x] Production cutover to `https://joyouscharity.org` complete: custom domains + `www` 301 redirect live, production D1/R2 synced (`478` R2 files, `130` D1 tables), `joyouscharity-web` deployed with secrets, Cloudflare Email Sending enabled, CamerPay webhook & all 10 Return URLs switched to `https://joyouscharity.org`, and `verify-live.ts https://joyouscharity.org` 100% PASS (Phase 6)
