@@ -76,6 +76,8 @@ describe('RSC-Safe Edge Cache Helpers', () => {
       new Request('https://joyouscharity.org/programs', {
         headers: { accept: 'application/json' },
       }),
+      new Request('https://joyouscharity.org/?jet_download=3d4939d53fbb0c0900e6cf54511ba54904ec732a'),
+      new Request('https://www.joyouscharity.org/'),
     ]
 
     for (const req of cases) {

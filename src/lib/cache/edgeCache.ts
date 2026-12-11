@@ -99,6 +99,13 @@ export function shouldBypassEdgeCache(request: Request): boolean {
   if (method !== 'GET' && method !== 'HEAD') return true
 
   const url = new URL(request.url)
+
+  // Always let `www.` hostnames pass through to canonical 301 redirect
+  if (url.hostname.toLowerCase().startsWith('www.')) return true
+
+  // Always let legacy WordPress `/?jet_download=<hash>` links reach 301 redirect middleware
+  if (url.searchParams.has('jet_download')) return true
+
   const pathname = normalizeEdgePathname(url.pathname)
 
   for (const prefix of BYPASS_PATH_PREFIXES) {

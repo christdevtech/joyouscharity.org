@@ -80,15 +80,20 @@ async function main() {
     } else {
       console.log(`  PASS ${route} -> HTTP 200 (${body.length} bytes)`)
       if (!sampleMediaPath && (route === '/' || route === '/programs')) {
-        const m = body.match(/\/api\/media\/file\/[^"'\\)\s]+/)
-        if (m) sampleMediaPath = m[0]
+        const directR2 = body.match(/https:\/\/media\.joyouscharity\.org\/[^"'\\)\s]+/)
+        const fallbackApi = body.match(/\/api\/media\/file\/[^"'\\)\s]+/)
+        if (directR2) sampleMediaPath = directR2[0]
+        else if (fallbackApi) sampleMediaPath = fallbackApi[0]
       }
     }
   }
 
   // Check R2 media delivery if found
   if (sampleMediaPath) {
-    const mediaRes = await fetchWithTimeout(`${BASE_URL}${sampleMediaPath}`)
+    const mediaTargetUrl = /^https?:\/\//i.test(sampleMediaPath)
+      ? sampleMediaPath
+      : `${BASE_URL}${sampleMediaPath}`
+    const mediaRes = await fetchWithTimeout(mediaTargetUrl)
     const ct = mediaRes.headers.get('content-type') || ''
     if (mediaRes.status === 200 && ct.startsWith('image/')) {
       console.log(`  PASS R2 Media (${sampleMediaPath}) -> HTTP 200 (${ct})`)
@@ -97,7 +102,7 @@ async function main() {
       failures++
     }
   } else {
-    console.warn('  WARN Could not extract sample /api/media/file/ URL from HTML')
+    console.warn('  WARN Could not extract sample media URL from HTML')
   }
 
   // 3. Sitemap Completeness Audit (all categories + collections exposed)
