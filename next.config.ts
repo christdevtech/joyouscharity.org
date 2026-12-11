@@ -15,6 +15,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'media.joyouscharity.org',
+      },
+    ],
     localPatterns: [
       {
         pathname: '/api/media/file/**',

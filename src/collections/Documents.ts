@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { adminOrEditor, anyone } from '@/access'
+import { createRevalidateAfterChange, createRevalidateAfterDelete } from '@/hooks/revalidateCollection'
 
 export const Documents: CollectionConfig = {
   slug: 'documents',
@@ -15,6 +16,22 @@ export const Documents: CollectionConfig = {
     update: adminOrEditor,
     delete: adminOrEditor,
   },
+  hooks: {
+    afterChange: [
+      createRevalidateAfterChange({
+        pathPrefix: '/reports',
+        listPaths: ['/reports'],
+        tag: 'documents',
+      }),
+    ],
+    afterDelete: [
+      createRevalidateAfterDelete({
+        pathPrefix: '/reports',
+        listPaths: ['/reports'],
+        tag: 'documents',
+      }),
+    ],
+  },
   fields: [
     {
       name: 'title',
@@ -29,5 +46,11 @@ export const Documents: CollectionConfig = {
   ],
   upload: {
     mimeTypes: ['application/pdf'],
+    // Enforce immutable 1-year caching on fallback /api/documents/file/* requests
+    modifyResponseHeaders: ({ headers }) => {
+      const next = new Headers(headers)
+      next.set('Cache-Control', 'public, max-age=31536000, immutable')
+      return next
+    },
   },
 }

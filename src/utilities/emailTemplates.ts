@@ -13,6 +13,7 @@
  */
 
 import type { Media, SiteSetting } from '@/payload-types'
+import { mapPublicR2Url } from '@/lib/utils'
 
 export interface EmailFieldItem {
   label: string
@@ -120,9 +121,10 @@ export const htmlToPlainText = (html: string): string =>
 function resolveAbsoluteMediaUrl(media: SiteSetting['logo'], siteUrl: string): string | undefined {
   if (!media || typeof media !== 'object') return undefined
   const m = media as Partial<Media>
-  if (!m.url || typeof m.url !== 'string') return undefined
-  if (/^https?:\/\//i.test(m.url)) return m.url
-  return `${siteUrl}${m.url.startsWith('/') ? '' : '/'}${m.url}`
+  const mapped = mapPublicR2Url(m.url)
+  if (!mapped) return undefined
+  if (/^https?:\/\//i.test(mapped)) return mapped
+  return `${siteUrl}${mapped.startsWith('/') ? '' : '/'}${mapped}`
 }
 
 /**

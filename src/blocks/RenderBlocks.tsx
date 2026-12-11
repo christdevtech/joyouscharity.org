@@ -30,7 +30,7 @@ import {
   getTeamMembers,
   getTestimonials,
 } from '@/lib/cms/queries'
-import { cn, formatDate, getMediaUrl } from '@/lib/utils'
+import { cn, formatDate, getMediaUrl, mapPublicR2Url } from '@/lib/utils'
 
 type LayoutBlock = NonNullable<Page['layout']>[number]
 
@@ -210,6 +210,8 @@ export const RenderBlocks: React.FC<{
                               <img
                                 src={heroMedia.url}
                                 alt={heroMedia.alt}
+                                fetchPriority="high"
+                                decoding="async"
                                 className="aspect-[4/3] w-full rounded-2xl object-cover"
                               />
                             </div>
@@ -219,6 +221,8 @@ export const RenderBlocks: React.FC<{
                                 <img
                                   src={secondaryMedia.url}
                                   alt={secondaryMedia.alt}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="aspect-square w-full object-cover"
                                 />
                               </div>
@@ -1276,7 +1280,7 @@ export const RenderBlocks: React.FC<{
                                   </span>
                                   {pdf?.url && (
                                     <a
-                                      href={pdf.url}
+                                      href={mapPublicR2Url(pdf.url) || pdf.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="inline-flex items-center gap-2 rounded-xl bg-[#A20019] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#7A0013]"

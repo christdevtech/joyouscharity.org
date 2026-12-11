@@ -12,7 +12,7 @@ import { AppIcon } from '@/components/Icons/AppIcon'
 import { SocialShareBar } from '@/components/Icons/SocialShareBar'
 import { getProgramBySlug, getPrograms, getSiteGlobals } from '@/lib/cms/queries'
 import { buildSeoMetadata } from '@/lib/seo/buildMetadata'
-import { formatCurrency, getMediaUrl } from '@/lib/utils'
+import { formatCurrency, getMediaUrl, mapPublicR2Url } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -140,7 +140,7 @@ export default async function ProgramDetailPage({
               <SocialShareBar title={program.title} summary={program.summary} url={canonicalUrl} />
               {proposal?.url && (
                 <a
-                  href={proposal.url}
+                  href={mapPublicR2Url(proposal.url) || proposal.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full bg-[#FDF2F4] px-4 py-2 text-xs font-bold text-[#A20019] hover:bg-[#A20019] hover:text-white"

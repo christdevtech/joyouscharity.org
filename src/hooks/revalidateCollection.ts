@@ -1,5 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { purgeEdgeCachePaths } from '@/lib/cache/edgeCache'
 
 interface RevalidateOptions {
   /** Base path prefix for single docs (e.g. '/programs', '/news', '/team', or '' for pages) */
@@ -10,7 +11,7 @@ interface RevalidateOptions {
   tag?: string
 }
 
-const safeRevalidate = (
+const safeRevalidate = async (
   logger: { info: (m: string) => void; warn: (m: string) => void },
   paths: string[],
   tag?: string,
@@ -27,6 +28,14 @@ const safeRevalidate = (
       `Skipped Next.js revalidation outside request context: ${err instanceof Error ? err.message : String(err)}`,
     )
   }
+
+  try {
+    await purgeEdgeCachePaths(paths)
+  } catch (err) {
+    logger.warn(
+      `Skipped Cloudflare edge cache purge: ${err instanceof Error ? err.message : String(err)}`,
+    )
+  }
 }
 
 export const createRevalidateAfterChange = ({
@@ -34,7 +43,7 @@ export const createRevalidateAfterChange = ({
   listPaths = [],
   tag,
 }: RevalidateOptions): CollectionAfterChangeHook => {
-  return ({ doc, previousDoc, req: { payload, context } }) => {
+  return async ({ doc, previousDoc, req: { payload, context } }) => {
     if (context.disableRevalidate) return doc
 
     const paths = new Set<string>(['/', ...listPaths])
@@ -48,7 +57,7 @@ export const createRevalidateAfterChange = ({
       paths.add(prevSlug === 'home' && pathPrefix === '' ? '/' : `${pathPrefix}/${prevSlug}`)
     }
 
-    safeRevalidate(payload.logger, [...paths], tag)
+    await safeRevalidate(payload.logger, [...paths], tag)
     return doc
   }
 }
@@ -58,7 +67,7 @@ export const createRevalidateAfterDelete = ({
   listPaths = [],
   tag,
 }: RevalidateOptions): CollectionAfterDeleteHook => {
-  return ({ doc, req: { payload, context } }) => {
+  return async ({ doc, req: { payload, context } }) => {
     if (context.disableRevalidate) return doc
 
     const paths = new Set<string>(['/', ...listPaths])
@@ -67,7 +76,7 @@ export const createRevalidateAfterDelete = ({
       paths.add(slug === 'home' && pathPrefix === '' ? '/' : `${pathPrefix}/${slug}`)
     }
 
-    safeRevalidate(payload.logger, [...paths], tag)
+    await safeRevalidate(payload.logger, [...paths], tag)
     return doc
   }
 }

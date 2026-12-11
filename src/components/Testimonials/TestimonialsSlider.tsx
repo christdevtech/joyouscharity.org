@@ -117,6 +117,8 @@ export const TestimonialsSlider: React.FC<{
                 <img
                   src={prevItem.avatar.url}
                   alt={prevItem.author}
+                  loading="lazy"
+                  decoding="async"
                   className="h-9 w-9 shrink-0 rounded-full object-cover"
                 />
               ) : (
@@ -185,6 +187,8 @@ export const TestimonialsSlider: React.FC<{
                     <img
                       src={current.avatar.url}
                       alt={current.author}
+                      loading="lazy"
+                      decoding="async"
                       className="h-14 w-14 shrink-0 rounded-full object-cover shadow-md ring-3 ring-[#A20019]/20"
                     />
                   ) : (
@@ -238,6 +242,8 @@ export const TestimonialsSlider: React.FC<{
                 <img
                   src={nextItem.avatar.url}
                   alt={nextItem.author}
+                  loading="lazy"
+                  decoding="async"
                   className="h-9 w-9 shrink-0 rounded-full object-cover"
                 />
               ) : (
@@ -290,6 +296,8 @@ export const TestimonialsSlider: React.FC<{
                     <img
                       src={item.avatar.url}
                       alt={item.author}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   ) : (

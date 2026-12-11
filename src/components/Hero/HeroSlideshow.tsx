@@ -201,6 +201,8 @@ export const HeroSlideshow: React.FC<{
                         <img
                           src={current.heroImage.url}
                           alt={current.heroImage.alt}
+                          fetchPriority={safeIndex === 0 ? 'high' : 'auto'}
+                          decoding="async"
                           className="absolute inset-0 h-full w-full object-cover"
                         />
                       </div>
@@ -212,6 +214,8 @@ export const HeroSlideshow: React.FC<{
                         <img
                           src={current.secondaryImage.url}
                           alt={current.secondaryImage.alt}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       </div>

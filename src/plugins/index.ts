@@ -8,6 +8,9 @@ import { seoPlugin } from '@payloadcms/plugin-seo'
 import { r2Storage } from '@payloadcms/storage-r2'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { adminOrEditor, anyone } from '@/access'
+import { createRevalidateAfterChange, createRevalidateAfterDelete } from '@/hooks/revalidateCollection'
+import { purgeEdgeCachePaths } from '@/lib/cache/edgeCache'
+import { getPublicR2BaseUrl } from '@/lib/utils'
 import {
   buildDualFormEmails,
   resolveAdminRecipients,
@@ -19,15 +22,29 @@ import {
 const getSiteUrl = () =>
   (process.env.NEXT_PUBLIC_SERVER_URL || 'https://joyouscharity.org').replace(/\/$/, '')
 
-export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugin[] => [
-  // 1. Public R2 Bucket for Media (images + field videos) & Documents (public PDFs)
-  r2Storage({
-    bucket: env.R2,
-    collections: {
-      media: true,
-      documents: true,
-    },
-  }),
+export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugin[] => {
+  const r2PublicUrl = getPublicR2BaseUrl()
+  const publicR2CollectionConfig = r2PublicUrl
+    ? {
+        disablePayloadAccessControl: true as const,
+        generateFileURL: ({ filename, prefix }: { filename: string; prefix?: string }) => {
+          const cleanPrefix = prefix ? prefix.replace(/^\/+|\/+$/g, '') : ''
+          const key = cleanPrefix ? `${cleanPrefix}/${filename}` : filename
+          return `${r2PublicUrl}/${key.split('/').map(encodeURIComponent).join('/')}`
+        },
+      }
+    : true
+
+  return [
+    // 1. Public R2 Bucket for Media (images + field videos) & Documents (public PDFs)
+    //    Served directly from `media.joyouscharity.org` in production (zero Worker proxy overhead)
+    r2Storage({
+      bucket: env.R2,
+      collections: {
+        media: publicR2CollectionConfig,
+        documents: publicR2CollectionConfig,
+      },
+    }),
 
   // 2. Isolated Private R2 Bucket strictly for Volunteer CVs & Applicant Photos
   r2Storage({
@@ -78,7 +95,7 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
       },
       hooks: {
         afterChange: [
-          ({ doc, req: { payload, context } }) => {
+          async ({ doc, previousDoc, req: { payload, context } }) => {
             if (!context.disableRevalidate) {
               try {
                 revalidateTag('redirects', 'max')
@@ -86,6 +103,31 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
                 payload.logger.warn(
                   `Skipped redirects tag revalidation outside request context: ${err instanceof Error ? err.message : String(err)}`,
                 )
+              }
+              const purgeTargets = [
+                (doc as { from?: string })?.from,
+                (previousDoc as { from?: string })?.from,
+              ].filter((p): p is string => Boolean(p))
+              if (purgeTargets.length > 0) {
+                await purgeEdgeCachePaths(purgeTargets)
+              }
+            }
+            return doc
+          },
+        ],
+        afterDelete: [
+          async ({ doc, req: { payload, context } }) => {
+            if (!context.disableRevalidate) {
+              try {
+                revalidateTag('redirects', 'max')
+              } catch (err) {
+                payload.logger.warn(
+                  `Skipped redirects tag revalidation outside request context: ${err instanceof Error ? err.message : String(err)}`,
+                )
+              }
+              const fromPath = (doc as { from?: string })?.from
+              if (fromPath) {
+                await purgeEdgeCachePaths([fromPath])
               }
             }
             return doc
@@ -169,6 +211,22 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
         group: 'Engagement & Giving',
         description:
           'Build Contact, Partnership, or Newsletter forms. Configure destination admin emails and auto-reply wording below.',
+      },
+      hooks: {
+        afterChange: [
+          createRevalidateAfterChange({
+            pathPrefix: '',
+            listPaths: ['/contact', '/'],
+            tag: 'forms',
+          }),
+        ],
+        afterDelete: [
+          createRevalidateAfterDelete({
+            pathPrefix: '',
+            listPaths: ['/contact', '/'],
+            tag: 'forms',
+          }),
+        ],
       },
       fields: ({ defaultFields }) => [
         ...defaultFields.map((field) => {
@@ -348,4 +406,5 @@ export const buildPlugins = (env: { R2: R2Bucket; R2_PRIVATE: R2Bucket }): Plugi
       lockDocuments: false,
     })),
   }),
-]
+  ]
+}

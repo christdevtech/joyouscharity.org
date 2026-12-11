@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { slugField } from 'payload'
 import { adminOrEditor, anyone } from '@/access'
 import { iconField } from '@/fields/icon'
+import { createRevalidateAfterChange, createRevalidateAfterDelete } from '@/hooks/revalidateCollection'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
@@ -20,6 +21,22 @@ export const Categories: CollectionConfig = {
     create: adminOrEditor,
     update: adminOrEditor,
     delete: adminOrEditor,
+  },
+  hooks: {
+    afterChange: [
+      createRevalidateAfterChange({
+        pathPrefix: '/news',
+        listPaths: ['/news', '/'],
+        tag: 'categories',
+      }),
+    ],
+    afterDelete: [
+      createRevalidateAfterDelete({
+        pathPrefix: '/news',
+        listPaths: ['/news', '/'],
+        tag: 'categories',
+      }),
+    ],
   },
   fields: [
     {

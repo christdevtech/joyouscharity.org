@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { adminOrEditor, anyone, authenticated } from '@/access'
+import { createRevalidateAfterChange, createRevalidateAfterDelete } from '@/hooks/revalidateCollection'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -16,6 +17,22 @@ export const Media: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: adminOrEditor,
+  },
+  hooks: {
+    afterChange: [
+      createRevalidateAfterChange({
+        pathPrefix: '/gallery',
+        listPaths: ['/gallery'],
+        tag: 'media',
+      }),
+    ],
+    afterDelete: [
+      createRevalidateAfterDelete({
+        pathPrefix: '/gallery',
+        listPaths: ['/gallery'],
+        tag: 'media',
+      }),
+    ],
   },
   fields: [
     {
@@ -66,5 +83,11 @@ export const Media: CollectionConfig = {
     crop: false,
     focalPoint: false,
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'image/avif', 'video/mp4'],
+    // Enforce immutable 1-year caching on fallback /api/media/file/* requests
+    modifyResponseHeaders: ({ headers }) => {
+      const next = new Headers(headers)
+      next.set('Cache-Control', 'public, max-age=31536000, immutable')
+      return next
+    },
   },
 }

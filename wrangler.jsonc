@@ -1,8 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "account_id": "da1236b83cfcd90ab58933829ab4def5",
-  "main": ".open-next/worker.js",
+  "main": "custom-worker.ts",
   "name": "joyouscharity-web",
+  "placement": {
+    "mode": "smart",
+  },
   "routes": [
     {
       "pattern": "joyouscharity.org",
@@ -32,6 +35,7 @@
   },
   "vars": {
     "NEXT_PUBLIC_SERVER_URL": "https://joyouscharity.org",
+    "NEXT_PUBLIC_R2_PUBLIC_URL": "https://media.joyouscharity.org",
     "EMAIL_FROM_ADDRESS": "notifications@joyouscharity.org",
     "EMAIL_FROM_NAME": "Joyous Charity Organization",
     "EMAIL_STRICT_MODE": "false",
@@ -66,6 +70,24 @@
       "bucket_name": "joyouscharity-cache",
     },
   ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NEXT_CACHE_DO_QUEUE",
+        "class_name": "DOQueueHandler",
+      },
+      {
+        "name": "NEXT_TAG_CACHE_DO_SHARDED",
+        "class_name": "DOShardedTagCache",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"],
+    },
+  ],
   "send_email": [
     {
       "name": "EMAIL",
@@ -78,6 +100,9 @@
     "staging": {
       "account_id": "da1236b83cfcd90ab58933829ab4def5",
       "name": "joyouscharity-staging",
+      "placement": {
+        "mode": "smart",
+      },
       "routes": [],
       "workers_dev": true,
       "observability": {
@@ -122,6 +147,18 @@
           "bucket_name": "joyouscharity-cache-staging",
         },
       ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "NEXT_CACHE_DO_QUEUE",
+            "class_name": "DOQueueHandler",
+          },
+          {
+            "name": "NEXT_TAG_CACHE_DO_SHARDED",
+            "class_name": "DOShardedTagCache",
+          },
+        ],
+      },
       "send_email": [
         {
           "name": "EMAIL",
