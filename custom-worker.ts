@@ -94,8 +94,60 @@ async function fetchAndStoreEdgeCache(
   return originResponse
 }
 
+const PUBLIC_R2_FALLBACK_RE = /^\/api\/(?:media|documents)\/file\/(.+)$/i
+
+/**
+ * Handles fallback `GET`/`HEAD` requests to legacy `/api/media/file/*` or
+ * `/api/documents/file/*` URLs directly from the public R2 bucket with immutable
+ * 1-year `Cache-Control` (never touches D1/Next.js and never exposes `R2_PRIVATE`).
+ */
+async function handlePublicR2Fallback(
+  request: Request,
+  env: CloudflareEnv,
+): Promise<Response | null> {
+  const method = request.method.toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD') return null
+  if (!env.R2) return null
+
+  const url = new URL(request.url)
+  const match = url.pathname.match(PUBLIC_R2_FALLBACK_RE)
+  if (!match?.[1]) return null
+
+  let key: string
+  try {
+    key = decodeURIComponent(match[1])
+  } catch {
+    key = match[1]
+  }
+
+  const obj = method === 'HEAD' ? await env.R2.head(key) : await env.R2.get(key)
+  if (!obj) {
+    return new Response('Not Found', { status: 404 })
+  }
+
+  const headers = new Headers()
+  obj.writeHttpMetadata(headers)
+  headers.set('etag', obj.httpEtag)
+  headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+  if (!headers.has('content-type') && key.toLowerCase().endsWith('.pdf')) {
+    headers.set('content-type', 'application/pdf')
+  }
+
+  return new Response(method === 'HEAD' ? null : (obj as R2ObjectBody).body, {
+    status: 200,
+    headers,
+  })
+}
+
 const worker: ExportedHandler<CloudflareEnv> = {
   async fetch(request, env, ctx) {
+    // Serve fallback public R2 media/documents URLs with immutable 1-year caching
+    // when `disablePayloadAccessControl: true` directs primary URLs to media.joyouscharity.org
+    if (env.NEXT_PUBLIC_R2_PUBLIC_URL) {
+      const r2Fallback = await handlePublicR2Fallback(request, env)
+      if (r2Fallback) return r2Fallback
+    }
+
     if (shouldBypassEdgeCache(request)) {
       const response: Response = await openNextWorker.fetch(request, env, ctx)
       return response

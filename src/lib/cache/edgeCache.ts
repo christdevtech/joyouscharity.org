@@ -140,6 +140,12 @@ export function shouldBypassEdgeCache(request: Request): boolean {
 
 /**
  * Validates whether a response returned by OpenNext is safe to store in `caches.default`.
+ *
+ * Note: Next.js App Router emits `Cache-Control: private, no-cache, no-store, max-age=0`
+ * on all `force-dynamic` routes even for anonymous public pages. Request-level eligibility
+ * (anonymous GET/HEAD, non-admin/api/search/RSC, no auth/preview cookies) is strictly
+ * enforced by `shouldBypassEdgeCache()` before calling OpenNext; here we guard against
+ * non-200s, non-HTML payloads, `Set-Cookie` responses, and explicit `X-Edge-No-Cache: 1`.
  */
 export function isCacheableHtmlResponse(response: Response): boolean {
   if (response.status !== 200) return false
@@ -149,10 +155,7 @@ export function isCacheableHtmlResponse(response: Response): boolean {
 
   if (response.headers.has('set-cookie')) return false
 
-  const cacheControl = (response.headers.get('cache-control') || '').toLowerCase()
-  if (cacheControl.includes('no-store') || cacheControl.includes('private')) {
-    return false
-  }
+  if (response.headers.get('x-edge-no-cache') === '1') return false
 
   return true
 }

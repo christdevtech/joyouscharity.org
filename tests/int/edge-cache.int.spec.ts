@@ -83,12 +83,15 @@ describe('RSC-Safe Edge Cache Helpers', () => {
     }
   })
 
-  it('only caches 200 text/html responses without Set-Cookie or private/no-store Cache-Control', () => {
+  it('only caches 200 text/html responses without Set-Cookie or explicit X-Edge-No-Cache opt-out', () => {
     expect(
       isCacheableHtmlResponse(
         new Response('<html>ok</html>', {
           status: 200,
-          headers: { 'content-type': 'text/html; charset=utf-8' },
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate',
+          },
         }),
       ),
     ).toBe(true)
@@ -111,7 +114,7 @@ describe('RSC-Safe Edge Cache Helpers', () => {
           status: 200,
           headers: {
             'content-type': 'text/html; charset=utf-8',
-            'cache-control': 'private, no-store',
+            'x-edge-no-cache': '1',
           },
         }),
       ),
